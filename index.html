@@ -91,6 +91,7 @@
   .practicebar button{background:var(--panel);color:var(--txt);border:1px solid var(--line);
     padding:6px 12px;border-radius:8px;font-size:13px;cursor:pointer;font-family:inherit}
   .practicebar button:disabled{opacity:.35;cursor:default}
+  .practicebar button.hidden{display:none}
   #prHint{font-size:12px;color:var(--muted);flex:1;text-align:right}
   .menu{position:fixed;inset:0;background:rgba(5,8,12,.78);display:flex;align-items:center;justify-content:center;
     z-index:10;padding:16px;backdrop-filter:blur(3px)}
@@ -445,7 +446,8 @@
 
   <div id="practiceBar" class="practicebar hidden">
     <button id="prPrev">◀ 이전</button>
-    <button id="prRetry">↺ 다시</button>
+    <button id="prRetry" title="마지막으로 정해 둔 배치로 다시 (공을 옮겼다면 옮긴 자리)">↺ 다시</button>
+    <button id="prOrig" class="hidden" title="공을 단계의 원래 자리로">⟲ 원래 배치</button>
     <button id="prNext">다음 ▶</button>
     <button id="prSol" title="시뮬레이션으로 검증된 정답 조준과 파워를 보여줍니다">💡 정답 샷</button>
     <div id="prHint"></div>
@@ -1131,19 +1133,19 @@
     3: [
       // ---- 초급 ----
       { lv: "beg", name: "앞돌리기 기초", w: [0.25,0.6], y: [0.33,0.45], r: [[0.1,0.12]],
-        spin: { x: 0.5, y: 0.2 }, power: 0.9, sol: { a: 8.5, p: 0.9 },
+        spin: { x: 0.5, y: 0.2 }, power: 0.9, sol: { a: 8.8, p: 0.9 },
         hint: "노란 공 오른쪽을 1/2 두께로 · 회전 쪽 당점 · 코너 근처 빨간 공" },
       { lv: "beg", name: "뒤돌리기 기초", w: [0.6,0.55], y: [0.52,0.4], r: [[0.9,0.88]],
-        spin: { x: -0.5, y: 0.2 }, power: 0.8, sol: { a: 233.6, p: 0.8 },
+        spin: { x: -0.5, y: 0.2 }, power: 0.8, sol: { a: 234, p: 0.8 },
         hint: "노란 공을 두껍게 맞혀 뒤쪽 단쿠션으로 · 반대 코너로 돌아옴" },
       { lv: "beg", name: "옆돌리기 기초", w: [0.4,0.7], y: [0.45,0.55], r: [[0.88,0.12]],
-        spin: { x: 0.5, y: 0.2 }, power: 0.75, sol: { a: 290.5, p: 0.75 },
+        spin: { x: 0.5, y: 0.2 }, power: 0.75, sol: { a: 290.6, p: 0.75 },
         hint: "노란 공을 맞히고 장쿠션 → 단쿠션 → 장쿠션" },
       { lv: "beg", name: "제각 돌리기", w: [0.3,0.3], y: [0.4,0.35], r: [[0.12,0.88]],
-        spin: { x: -0.4, y: 0.1 }, power: 0.85, sol: { a: 147.6, p: 0.85 },
+        spin: { x: -0.4, y: 0.1 }, power: 0.9, sol: { a: 147.7, p: 0.9 },
         hint: "노란 공을 맞힌 뒤 단쿠션부터 세 번 · 자연 각도로" },
       { lv: "beg", name: "길게 치기", w: [0.2,0.8], y: [0.22,0.7], r: [[0.85,0.85]],
-        spin: { x: 0.5, y: 0.2 }, power: 0.75, sol: { a: 314.5, p: 0.75 },
+        spin: { x: 0.5, y: 0.2 }, power: 0.85, sol: { a: 312.6, p: 0.85 },
         hint: "장 → 단 → 장 쿠션으로 테이블을 길게 가로지르기" },
       { lv: "beg", name: "짧게 치기", w: [0.7,0.3], y: [0.8,0.25], r: [[0.92,0.8]],
         spin: { x: 0.4, y: 0 }, power: 0.8, sol: { a: 356.6, p: 0.8 },
@@ -1152,57 +1154,57 @@
         spin: { x: 0.5, y: 0.2 }, power: 0.5, sol: { a: 146.9, p: 0.5 },
         hint: "세 번째 쿠션이 코너 근처에 오도록 · 큰 목표" },
       { lv: "beg", name: "두께 1/2 익히기", w: [0.35,0.5], y: [0.45,0.5], r: [[0.9,0.1]],
-        spin: { x: 0.4, y: 0.2 }, power: 0.8, sol: { a: 179.6, p: 0.8 },
+        spin: { x: 0.4, y: 0.2 }, power: 0.85, sol: { a: 179.9, p: 0.85 },
         hint: "왼쪽 '두께' 표시를 1/2에 맞춰 보세요" },
       { lv: "beg", name: "두께 1/4 익히기", w: [0.3,0.4], y: [0.5,0.3], r: [[0.1,0.9]],
-        spin: { x: 0.4, y: 0.2 }, power: 0.55, sol: { a: 351.9, p: 0.55 },
+        spin: { x: 0.4, y: 0.2 }, power: 0.55, sol: { a: 352.2, p: 0.55 },
         hint: "두께를 1/4로 얇게 · 수구가 많이 꺾이지 않음" },
       { lv: "beg", name: "초급 종합", w: [0.55,0.75], y: [0.4,0.65], r: [[0.92,0.15]],
-        spin: { x: 0.5, y: 0.2 }, power: 0.95, sol: { a: 108.6, p: 0.95 },
+        spin: { x: 0.5, y: 0.2 }, power: 0.95, sol: { a: 109.1, p: 0.95 },
         hint: "지금까지 배운 두께와 회전으로 쿠션 세 번" },
       // ---- 중급 ----
       { lv: "mid", name: "앞돌리기", w: [0.3,0.62], y: [0.42,0.4], r: [[0.2,0.18]],
-        spin: { x: 0.5, y: 0.2 }, power: 0.9, sol: { a: 195.8, p: 0.9 },
+        spin: { x: 0.5, y: 0.2 }, power: 0.9, sol: { a: 197.3, p: 0.9 },
         hint: "노란 공 왼쪽을 1/2 두께로 · 오른쪽 위 당점 · 단-장-장 쿠션 순서" },
       { lv: "mid", name: "뒤돌리기", w: [0.55,0.55], y: [0.68,0.7], r: [[0.3,0.2]],
-        spin: { x: -0.5, y: 0.2 }, power: 0.75, sol: { a: 37.8, p: 0.75 },
+        spin: { x: -0.5, y: 0.2 }, power: 0.75, sol: { a: 37.6, p: 0.75 },
         hint: "노란 공을 얇게 치고 뒤쪽 단쿠션 방향으로 · 회전 쪽 당점" },
       { lv: "mid", name: "옆돌리기", w: [0.35,0.7], y: [0.45,0.62], r: [[0.75,0.22]],
-        spin: { x: 0.6, y: 0.1 }, power: 0.6, sol: { a: 259.9, p: 0.6 },
+        spin: { x: 0.6, y: 0.1 }, power: 0.6, sol: { a: 259.8, p: 0.6 },
         hint: "노란 공 두껍게(3/4) · 장쿠션 먼저 → 단쿠션 → 장쿠션" },
       { lv: "mid", name: "대회전", w: [0.2,0.8], y: [0.3,0.7], r: [[0.4,0.25]],
-        spin: { x: 0.6, y: 0.3 }, power: 0.7, sol: { a: 91.6, p: 0.7 },
+        spin: { x: 0.6, y: 0.3 }, power: 0.65, sol: { a: 91.3, p: 0.65 },
         hint: "얇게 맞히고 테이블을 크게 한 바퀴 · 강한 샷 + 회전" },
       { lv: "mid", name: "빗겨치기", w: [0.4,0.35], y: [0.55,0.3], r: [[0.85,0.75]],
-        spin: { x: 0.4, y: 0.2 }, power: 0.6, sol: { a: 26.2, p: 0.6 },
+        spin: { x: 0.4, y: 0.2 }, power: 0.75, sol: { a: 26.2, p: 0.75 },
         hint: "노란 공 오른쪽을 얇게 빗겨 장쿠션 → 단쿠션 → 장쿠션" },
       { lv: "mid", name: "더블 쿠션", w: [0.55,0.3], y: [0.7,0.18], r: [[0.85,0.85]],
         spin: { x: 0.5, y: 0 }, power: 0.9, sol: { a: 333.9, p: 0.9 },
         hint: "노란 공을 맞힌 뒤 가까운 장쿠션·단쿠션을 연속으로" },
       { lv: "mid", name: "리버스(역회전)", w: [0.3,0.5], y: [0.4,0.25], r: [[0.12,0.8]],
-        spin: { x: -0.6, y: 0.1 }, power: 0.9, sol: { a: 312.8, p: 0.9 },
+        spin: { x: -0.6, y: 0.1 }, power: 0.9, sol: { a: 312.9, p: 0.9 },
         hint: "진행 방향과 반대 회전 · 쿠션에서 각이 좁아지는 것을 확인" },
       { lv: "mid", name: "횡단 샷", w: [0.5,0.85], y: [0.52,0.65], r: [[0.48,0.15]],
-        spin: { x: 0.3, y: 0.2 }, power: 0.8, sol: { a: 181.2, p: 0.8 },
+        spin: { x: 0.3, y: 0.2 }, power: 0.85, sol: { a: 181.5, p: 0.85 },
         hint: "노란 공을 얇게 · 장쿠션-장쿠션-장쿠션 가로지르기" },
       { lv: "mid", name: "뱅크 샷(가락)", w: [0.25,0.5], y: [0.8,0.3], r: [[0.85,0.65]],
-        spin: { x: 0.4, y: 0.2 }, power: 0.7, sol: { a: 191.9, p: 0.7 },
+        spin: { x: 0.4, y: 0.2 }, power: 0.8, sol: { a: 192.6, p: 0.8 },
         hint: "쿠션 3번을 먼저 맞힌 뒤 두 공 맞히기 (조준선 활용)" },
       { lv: "mid", name: "파이브앤하프", w: [0.12,0.88], y: [0.06,0.9], r: [[0.8,0.1]],
-        spin: { x: 0.6, y: 0.2 }, power: 0.9, sol: { a: 127.2, p: 0.9 },
+        spin: { x: 0.6, y: 0.2 }, power: 0.9, sol: { a: 127.3, p: 0.9 },
         hint: "'포인트 숫자'를 켜고 출발 수 − 도착 수 = 첫 쿠션 목표 지점" },
       // ---- 고급 ----
       { lv: "adv", name: "바깥 돌리기", w: [0.45,0.2], y: [0.55,0.1], r: [[0.15,0.15]],
-        spin: { x: 0.6, y: 0.1 }, power: 0.9, sol: { a: 299.3, p: 0.9 },
+        spin: { x: 0.6, y: 0.1 }, power: 0.9, sol: { a: 299.9, p: 0.9 },
         hint: "쿠션에 붙은 노란 공 바깥쪽을 맞혀 크게 돌리기" },
       { lv: "adv", name: "리버스 엔드", w: [0.7,0.6], y: [0.85,0.55], r: [[0.75,0.08]],
-        spin: { x: -0.7, y: 0.1 }, power: 0.9, sol: { a: 55.2, p: 0.9 },
+        spin: { x: -0.7, y: 0.1 }, power: 0.85, sol: { a: 54.7, p: 0.85 },
         hint: "역회전으로 단쿠션에서 각을 좁혀 되돌아오기" },
       { lv: "adv", name: "장거리 대회전", w: [0.1,0.5], y: [0.15,0.3], r: [[0.45,0.92]],
         spin: { x: 0.7, y: 0.3 }, power: 0.45, sol: { a: 304.3, p: 0.45 },
         hint: "강한 샷 + 회전 · 테이블 한 바퀴 이상" },
       { lv: "adv", name: "투뱅크", w: [0.3,0.85], y: [0.75,0.2], r: [[0.5,0.1]],
-        spin: { x: 0.5, y: 0.2 }, power: 0.75, sol: { a: 156.8, p: 0.75 },
+        spin: { x: 0.5, y: 0.2 }, power: 0.75, sol: { a: 156.6, p: 0.75 },
         hint: "쿠션을 먼저 맞히고 노란 공 → 다시 쿠션 → 빨간 공" },
       { lv: "adv", name: "쓰리뱅크", w: [0.2,0.3], y: [0.8,0.75], r: [[0.85,0.6]],
         spin: { x: 0.5, y: 0.2 }, power: 0.5, sol: { a: 183.1, p: 0.5 },
@@ -1211,16 +1213,16 @@
         spin: { x: 0.5, y: -0.7 }, power: 0.7, sol: { a: 2.5, p: 0.7 },
         hint: "하단 당점으로 끌어 돌아오며 쿠션 세 번" },
       { lv: "adv", name: "밀어서 돌리기", w: [0.4,0.5], y: [0.55,0.52], r: [[0.92,0.9]],
-        spin: { x: 0.5, y: 0.8 }, power: 0.9, sol: { a: 358.8, p: 0.9 },
+        spin: { x: 0.5, y: 0.8 }, power: 1, sol: { a: 358.3, p: 1 },
         hint: "상단 당점으로 밀어 노란 공 뒤로 따라가기" },
       { lv: "adv", name: "맛세이 돌리기", w: [0.45,0.55], y: [0.47,0.42], r: [[0.7,0.3]],
-        spin: { x: -0.8, y: -0.4 }, elev: 55, power: 0.75, sol: { a: 67.6, p: 0.75 },
+        spin: { x: -0.8, y: -0.4 }, elev: 55, power: 0.75, sol: { a: 67.9, p: 0.75 },
         hint: "큐를 세워(맛세이) 공을 휘게 · 큐 높이 슬라이더 사용" },
       { lv: "adv", name: "키스 피하기", w: [0.35,0.15], y: [0.38,0.1], r: [[0.88,0.3]],
-        spin: { x: 0.6, y: 0.2 }, power: 0.6, sol: { a: 290.2, p: 0.6 },
+        spin: { x: 0.6, y: 0.2 }, power: 0.6, sol: { a: 289.6, p: 0.6 },
         hint: "얇게 빗겨 맞혀 두 공이 다시 부딪치지 않게" },
       { lv: "adv", name: "고급 종합 (롱 앵글)", w: [0.85,0.85], y: [0.8,0.8], r: [[0.1,0.5]],
-        spin: { x: -0.6, y: 0.2 }, power: 0.5, sol: { a: 4.4, p: 0.5 },
+        spin: { x: -0.6, y: 0.2 }, power: 0.5, sol: { a: 4.5, p: 0.5 },
         hint: "긴 각도 · 파이브앤하프 리플레이로 확인" }
     ],
     4: [
@@ -1232,7 +1234,7 @@
         spin: { x: 0.2, y: 0 }, power: 0.3, sol: { a: 357, p: 0.3 },
         hint: "첫 공 왼쪽을 1/4 두께로 얇게 · 수구 진행 각 확인" },
       { lv: "beg", name: "밀어치기", w: [0.25,0.5], y: [0.85,0.85], r: [[0.45,0.5], [0.7,0.52]],
-        spin: { x: 0, y: 0.8 }, power: 0.6, sol: { a: 143.3, p: 0.6 },
+        spin: { x: 0, y: 0.8 }, power: 0.6, sol: { a: 143.2, p: 0.6 },
         hint: "상단 당점 + 밀어치기 · 정면 맞힌 뒤 수구가 앞으로 따라감" },
       { lv: "beg", name: "끌어치기", w: [0.5,0.5], y: [0.85,0.15], r: [[0.65,0.5], [0.3,0.55]],
         spin: { x: 0, y: -0.8 }, power: 0.45, sol: { a: 0.3, p: 0.45 },
@@ -1241,26 +1243,26 @@
         spin: { x: 0.7, y: 0.2 }, power: 0.6, sol: { a: 354.6, p: 0.6 },
         hint: "오른쪽 당점 · 첫 공을 맞힌 뒤 회전으로 휘어 들어감" },
       { lv: "beg", name: "왼쪽 회전", w: [0.35,0.4], y: [0.85,0.85], r: [[0.5,0.45], [0.62,0.15]],
-        spin: { x: -0.7, y: 0.2 }, power: 0.6, sol: { a: 3.2, p: 0.6 },
+        spin: { x: -0.7, y: 0.2 }, power: 0.6, sol: { a: 3.3, p: 0.6 },
         hint: "왼쪽 당점 · 반대 방향으로 휘는 것을 확인" },
       { lv: "beg", name: "원쿠션", w: [0.3,0.7], y: [0.8,0.3], r: [[0.5,0.75], [0.6,0.88]],
-        spin: { x: 0.3, y: 0.2 }, power: 0.45, sol: { a: 10.7, p: 0.45 },
+        spin: { x: 0.3, y: 0.2 }, power: 0.45, sol: { a: 10.8, p: 0.45 },
         hint: "첫 공을 맞히고 아래 장쿠션을 한 번 거쳐 두 번째 공" },
       { lv: "beg", name: "빗겨치기", w: [0.2,0.3], y: [0.85,0.8], r: [[0.4,0.4], [0.8,0.6]],
-        spin: { x: 0.4, y: 0.3 }, power: 0.75, sol: { a: 20.3, p: 0.75 },
+        spin: { x: 0.4, y: 0.3 }, power: 0.75, sol: { a: 19.8, p: 0.75 },
         hint: "첫 공 옆을 얇게 빗겨 멀리 있는 두 번째 공까지" },
       { lv: "beg", name: "모아치기(세리)", w: [0.7,0.8], y: [0.15,0.2], r: [[0.8,0.86], [0.88,0.8]],
-        spin: { x: 0, y: 0.2 }, power: 0.3, sol: { a: 22.5, p: 0.3 },
+        spin: { x: 0, y: 0.2 }, power: 0.3, sol: { a: 22.3, p: 0.3 },
         hint: "약하게 쳐서 세 공을 쿠션 근처에 모아 두기 · 다음 샷 준비" },
       { lv: "beg", name: "종합 (쓰리쿠션 맛보기)", w: [0.2,0.6], y: [0.85,0.15], r: [[0.4,0.3], [0.85,0.8]],
-        spin: { x: 0.5, y: 0.2 }, power: 0.8, sol: { a: 185.7, p: 0.8 },
+        spin: { x: 0.5, y: 0.2 }, power: 0.8, sol: { a: 186, p: 0.8 },
         hint: "첫 공 → 쿠션 여러 번 → 두 번째 공 · 노란 공은 피하기" },
       // ---- 중급 ----
       { lv: "mid", name: "원쿠션 앞돌리기", w: [0.3,0.5], y: [0.85,0.85], r: [[0.45,0.3], [0.25,0.15]],
         spin: { x: 0.5, y: 0.2 }, power: 0.3, sol: { a: 257.6, p: 0.3 },
         hint: "첫 빨간 공 → 위 장쿠션 → 두 번째 빨간 공" },
       { lv: "mid", name: "투쿠션", w: [0.4,0.7], y: [0.1,0.1], r: [[0.55,0.6], [0.75,0.85]],
-        spin: { x: 0.4, y: 0.1 }, power: 0.45, sol: { a: 345.2, p: 0.45 },
+        spin: { x: 0.4, y: 0.1 }, power: 0.45, sol: { a: 345.3, p: 0.45 },
         hint: "쿠션 두 번을 거쳐 두 번째 공으로" },
       { lv: "mid", name: "끌어서 두 공", w: [0.4,0.5], y: [0.9,0.1], r: [[0.6,0.5], [0.3,0.35]],
         spin: { x: 0, y: -0.8 }, power: 0.6, sol: { a: 101.6, p: 0.6 },
@@ -1291,7 +1293,7 @@
         spin: { x: 0.5, y: 0.2 }, power: 0.75, sol: { a: 0.5, p: 0.75 },
         hint: "첫 공 → 쿠션 세 번 → 두 번째 공" },
       { lv: "adv", name: "대회전 4구", w: [0.15,0.8], y: [0.5,0.5], r: [[0.25,0.7], [0.85,0.15]],
-        spin: { x: 0.6, y: 0.3 }, power: 0.6, sol: { a: 324.4, p: 0.6 },
+        spin: { x: 0.6, y: 0.3 }, power: 0.6, sol: { a: 324.3, p: 0.6 },
         hint: "크게 돌려 반대편 코너의 공까지" },
       { lv: "adv", name: "맛세이 4구", w: [0.45,0.5], y: [0.1,0.1], r: [[0.5,0.42], [0.55,0.6]],
         spin: { x: 0.8, y: -0.4 }, elev: 60, power: 0.3, sol: { a: 329, p: 0.3 },
@@ -1306,16 +1308,16 @@
         spin: { x: -0.5, y: 0.2 }, power: 0.3, sol: { a: 4, p: 0.3 },
         hint: "붙어 있는 두 빨간 공 · 두께 조절로 키스 피하기" },
       { lv: "adv", name: "레일 따라가기", w: [0.1,0.07], y: [0.8,0.8], r: [[0.4,0.07], [0.8,0.07]],
-        spin: { x: 0.4, y: 0.3 }, power: 0.6, sol: { a: 173.8, p: 0.6 },
+        spin: { x: 0.4, y: 0.3 }, power: 0.6, sol: { a: 173.9, p: 0.6 },
         hint: "쿠션에 붙은 공들 · 레일을 타고 따라가기" },
       { lv: "adv", name: "역회전 투쿠션", w: [0.6,0.3], y: [0.1,0.85], r: [[0.75,0.4], [0.7,0.85]],
-        spin: { x: -0.7, y: 0.1 }, power: 0.35, sol: { a: 76, p: 0.35 },
+        spin: { x: -0.7, y: 0.1 }, power: 0.55, sol: { a: 73.8, p: 0.55 },
         hint: "역회전으로 각을 좁혀 쿠션 두 번" },
       { lv: "adv", name: "뱅크 투쿠션", w: [0.5,0.85], y: [0.5,0.5], r: [[0.2,0.2], [0.8,0.25]],
         spin: { x: 0.4, y: 0.2 }, power: 0.9, sol: { a: 311.8, p: 0.9 },
         hint: "쿠션 먼저 · 노란 공 피해서 두 빨간 공" },
       { lv: "adv", name: "고급 종합 4구", w: [0.85,0.5], y: [0.5,0.5], r: [[0.4,0.2], [0.15,0.75]],
-        spin: { x: -0.5, y: 0.2 }, power: 0.65, sol: { a: 200, p: 0.65 },
+        spin: { x: -0.5, y: 0.2 }, power: 0.65, sol: { a: 199.9, p: 0.65 },
         hint: "모든 기술 종합 · 리플레이로 점검" }
     ]
   };
@@ -1376,14 +1378,31 @@
     fitLayout();
   }
 
-  function retryPractice() {
+  // original: true 면 단계 원래 배치로 (정답 샷 · 원래 배치 버튼)
+  function retryPractice(original) {
     if (!state.practice || state.shooting) return;
     const pr = state.practice;
-    const keep = { tries: pr.tries, success: pr.success };
+    const keep = { tries: pr.tries, success: pr.success, custom: original === true ? null : pr.custom };
     startPractice(pr.mode, pr.idx);
     state.practice.tries = keep.tries;
     state.practice.success = keep.success;
+    if (keep.custom) {
+      state.practice.custom = keep.custom;
+      state.balls.forEach(function (b, i) { const c = keep.custom[i]; if (c) { b.x = c.x; b.y = c.y; } });
+      state.message = "옮긴 배치로 다시 · 원래 자리는 '⟲ 원래 배치'";
+    }
+    updatePracticeBar();
     updateHUD();
+  }
+  // 연습에서 공을 끌어 옮기면 그 배치를 기억 → '↺ 다시'가 옮긴 자리로 돌아감
+  function onBallMoved(b) {
+    if (state.practice && allStopped() && !state.shooting) {
+      state.practice.custom = state.balls.map(function (x) { return { x: x.x, y: x.y }; });
+      state.message = "공 위치를 바꿨습니다 · '↺ 다시' = 바꾼 배치로 · '⟲ 원래 배치' = 단계 처음 자리";
+      updatePracticeBar(); updateHUD();
+    } else if (state.fh && b.id === state.fh.cueId) {
+      fhMoved(b);
+    }
   }
 
   function updatePracticeBar() {
@@ -1393,6 +1412,7 @@
     if (!pr) return;
     document.getElementById("prPrev").disabled = pr.idx <= 0;
     document.getElementById("prNext").disabled = pr.idx >= STAGES[pr.mode].length - 1;
+    document.getElementById("prOrig").classList.toggle("hidden", !pr.custom);
     document.getElementById("prHint").textContent = "💡 " + STAGES[pr.mode][pr.idx].hint;
   }
 
@@ -1548,7 +1568,7 @@
     f.c1 = sysD(8 - A / 10, 0, f.fx, f.fy);
     const o = fhOrigin(S); f.origin = sysD(o.X, o.Y, f.fx, f.fy);
     f.tPt = sysD(8 - f.T / 10, 4, f.fx, f.fy);
-    f.answered = false; f.pick = null; f.shot = null;
+    f.answered = false; f.pick = null; f.shot = null; f.moved = false;
     f.ans = f.kind === "S" ? S : A;
     // 보기 4개: 정답 ± 5·10·15 (범위 안에서)
     const lo = f.kind === "S" ? 0 : 0, hi = f.kind === "S" ? 90 : 80;
@@ -1578,6 +1598,29 @@
     state.spin = { x: (f.fx !== f.fy ? -1 : 1) * 0.6, y: 0.2 };
     state.elev = 0;
     updateSpinLabel(); drawSpin();
+  }
+  // 수구를 옮기면: 1쿠션(A)은 그대로 두고 새 자리에서 수구수·3쿠션수를 다시 계산해 바로 보여 줌
+  function fhMoved(b) {
+    const f = state.fh;
+    const pw = PLAY.x1 - PLAY.x0, ph = PLAY.y1 - PLAY.y0;
+    let X = (b.x - PLAY.x0) / (pw / 8), Y = (b.y - PLAY.y0) / (ph / 4);
+    if (f.fx) X = 8 - X; if (f.fy) Y = 4 - Y;
+    const X1 = 8 - f.A / 10, bx = X - X1, by = Y;
+    f.cue = { x: b.x, y: b.y };
+    if (by <= 0.05) { state.message = "수구가 1쿠션 레일에 너무 붙었어요 · 조금 안쪽으로 옮겨 주세요"; updateHUD(); return; }
+    const tB = 4 / by, tL = bx < 0 ? -X1 / bx : Infinity;
+    let S, o;
+    if (tB <= tL) { const xb = X1 + bx * tB; S = 50 - 10 * xb; o = { X: xb, Y: 4 }; }
+    else { const yl = by * tL; S = 50 + 10 * (4 - yl); o = { X: 0, Y: yl }; }
+    f.S = Math.round(S); f.T = f.S - f.A;
+    f.origin = sysD(o.X, o.Y, f.fx, f.fy);
+    f.tPt = sysD(8 - Math.max(0, Math.min(80, f.T)) / 10, 4, f.fx, f.fy);
+    if (f.kind === "S") f.ans = f.S;
+    f.answered = true; f.shot = null; f.moved = true;
+    fhAim();
+    state.message = "수구를 옮겼습니다 · 수구 " + f.S + " − 1쿠션 " + f.A + " = 3쿠션 " + f.T +
+      (f.T < 0 || f.T > 80 ? " (범위 밖)" : "") + " · 그대로 쳐서 확인";
+    updateFhBar(); updateHUD();
   }
   function fhReset() {
     const f = state.fh, cue = shooterBall();
@@ -1681,15 +1724,17 @@
       ctx.beginPath(); ctx.moveTo(f.origin.x, f.origin.y); ctx.lineTo(f.c1.x, f.c1.y);
       ctx.strokeStyle = "rgba(255,107,94,.9)"; ctx.stroke();
       ctx.setLineDash([]);
-      const c2 = fhSecondCushion(f);
-      ctx.beginPath(); ctx.moveTo(f.cue.x, f.cue.y); ctx.lineTo(f.c1.x, f.c1.y); ctx.lineTo(c2.x, c2.y); ctx.lineTo(f.tPt.x, f.tPt.y);
+      const inRange = f.T >= 0 && f.T <= 80;
+      const c2 = inRange ? fhSecondCushion(f) : null;
+      ctx.beginPath(); ctx.moveTo(f.cue.x, f.cue.y); ctx.lineTo(f.c1.x, f.c1.y);
+      if (c2) { ctx.lineTo(c2.x, c2.y); ctx.lineTo(f.tPt.x, f.tPt.y); }   // 3쿠션 수가 범위(0~80) 밖이면 1쿠션까지만
       ctx.lineWidth = 2.2; ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.stroke();
       ctx.lineWidth = 1.6; ctx.strokeStyle = "#ffe14d"; ctx.stroke();
-      ctx.beginPath(); ctx.arc(c2.x, c2.y, 3.5, 0, Math.PI * 2); ctx.fillStyle = "#ffe14d"; ctx.fill();
+      if (c2) { ctx.beginPath(); ctx.arc(c2.x, c2.y, 3.5, 0, Math.PI * 2); ctx.fillStyle = "#ffe14d"; ctx.fill(); }
     }
     if (showA) mark(f.c1, SYS_COL.A, "1C " + (f.kind === "A" && !f.answered ? "?" : f.A));
     if (showS) mark(f.origin, SYS_COL.S, "수구 " + f.S);
-    if (f.kind === "A" || f.answered) mark(f.tPt, SYS_COL.T, "3C " + f.T);
+    if ((f.kind === "A" || f.answered) && f.T >= 0 && f.T <= 80) mark(f.tPt, SYS_COL.T, "3C " + f.T);
     if (f.kind === "S" && !f.answered) {   // 문제: 수구 쪽에 물음표
       const cue = shooterBall();
       if (cue && !state.shooting) {
@@ -1794,14 +1839,17 @@
     const vn = b.vx * nx + b.vy * ny;          // 쿠션 쪽으로 향하는 속도
     if (vn <= 0) return;
     if (vn > MIN_CUSH_SPEED) onCushion(b);
-    const e = PHYS.eCush - 0.1 * Math.min(1, vn / 1400);
+    // 실제 쿠션처럼: 세게 부딪칠수록 고무가 더 눌려 덜 튀고(반발↓), 회전이 덜 먹음(마찰 효과↓)
+    //   약하게 칠수록 회전(당점)이 반사각에 크게 작용 → "약하게 치면 각이 벌어지고, 세게 치면 짧아진다"
+    const sp = vn / 1000;
+    const e = PHYS.eCush - 0.14 * sp / (1 + sp);
     const jn = (1 + e) * vn;                    // 법선 충격량 / 질량
     b.vx -= jn * nx; b.vy -= jn * ny;
     // 접선: 접점 미끄럼 속도 = v·t + S  (t = (ny, -nx))
     const tx = ny, ty = -nx;
     const ut = b.vx * tx + b.vy * ty + b.S;
     let jt = -ut * 2 / 7;                       // 미끄럼을 완전히 없애는 충격량 (구 관성 2/5)
-    const cap = PHYS.muC * jn;
+    const cap = PHYS.muC * (1.15 / (1 + 0.6 * sp)) * jn;
     if (jt > cap) jt = cap; else if (jt < -cap) jt = -cap;
     b.vx += jt * tx; b.vy += jt * ty;
     b.wx += jt * tx; b.wy += jt * ty;          // 쿠션 접점이 공 위쪽 → 구름 회전도 같이 바뀜 (회전 효과 유지)
@@ -3218,7 +3266,7 @@
       tstroke.back = 0; tstroke.maxBack = 0; tstroke.power = 0;
       tstroke.samples = [{ t: performance.now(), back: 0 }];
       cvs.classList.add("grabbing");
-    } else if (b && !state.fh) {
+    } else if (b) {
       place.ball = b; place.offX = b.x - p.x; place.offY = b.y - p.y;
       place.sx = p.x; place.sy = p.y; place.moved = false;
       cvs.classList.add("grabbing");
@@ -3545,7 +3593,7 @@
       if (!place.moved) {                       // 클릭만 → 그 공 방향으로 조준
         pointer.x = b.x; pointer.y = b.y;
         setAimFromPointer();
-      }
+      } else onBallMoved(b);
       return;
     }
     if (!drag.active) return;
@@ -3682,12 +3730,13 @@
   document.getElementById("prNext").addEventListener("click", function () {
     if (state.practice && state.practice.idx < STAGES[state.practice.mode].length - 1 && !state.shooting) startPractice(state.practice.mode, state.practice.idx + 1);
   });
-  document.getElementById("prRetry").addEventListener("click", retryPractice);
+  document.getElementById("prRetry").addEventListener("click", function () { retryPractice(); });
+  document.getElementById("prOrig").addEventListener("click", function () { retryPractice(true); });
   // 정답 샷: 검증된 조준 각도·파워 적용 (당점·큐 높이도 단계 추천값으로)
   document.getElementById("prSol").addEventListener("click", function () {
     const pr = state.practice;
     if (!pr || state.shooting || state.replay) return;
-    retryPractice();
+    retryPractice(true);                       // 정답 샷은 단계 원래 배치 기준
     const st = STAGES[pr.mode][pr.idx];
     const a = st.sol.a * Math.PI / 180;
     aimDir.x = Math.cos(a); aimDir.y = Math.sin(a);
