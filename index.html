@@ -1907,10 +1907,10 @@
     const v = PHYS.maxV * power;
     // 큐 팔로스루 연출: 임팩트 순간의 큐 속도 v0(논리 px/ms)에서 끊김 없이 이어서 감속
     //   위치 = travel·(1 − e^(−t/τ)),  τ = travel / v0  → 처음 속도가 임팩트 속도와 같음
-    //   밀어치기는 길게(공 지름 1.5~4.5개) 미끄러지듯, 끊어치기는 짧게 툭 멈춤
+    //   밀어치기는 강도에 비례해 길게 미끄러지듯, 끊어치기는 짧게 툭 멈춤
     {
       const v0 = opts && opts.v0 > 0 ? opts.v0 : (style === "follow" ? 0.8 : 0.6);
-      const travel = style === "follow" ? Math.max(3 * R, Math.min(9 * R, v0 * 160))
+      const travel = style === "follow" ? R * (1.5 + 6 * Math.min(1, power))   // 강할수록 멀리 (공 지름 0.75~3.75개)
                                         : Math.max(0.4 * R, Math.min(1.5 * R, v0 * 45));
       const tau = travel / v0;
       state.cueFx = { src: source, cue: { x: cue.x, y: cue.y }, dx: dx, dy: dy, side: state.spin.x * R * 0.6,
@@ -3298,8 +3298,11 @@
     if (style === "cut") {
       shoot(aimDir.x, aimDir.y, power, src, { follow: CUT_PUSH, v0: v0 });
     } else {
-      // 당겼다 놓기: 큐가 점점 빨라지며 공까지 나간 뒤 임팩트 (세게 당길수록 빨리)
-      const dur = Math.round(260 - 120 * power);                      // 140ms(세게) ~ 260ms(약하게)
+      // 당겼다 놓기: 큐가 점점 빨라지며 공까지 나간 뒤 임팩트
+      //   임팩트 순간 큐 속도를 강도에 비례 (약 0.06 ~ 1.06 px/ms) → 약하면 살살, 세면 빠르게
+      //   등가속 운동: 거리 d를 마지막 속도 v로 → 걸리는 시간 = 2d / v
+      const vImp = 0.06 + 1.0 * power;
+      const dur = Math.round(Math.max(50, Math.min(450, 2 * (g0 - R) / vImp)));
       const cue = shooterBall();
       state.strike = { src: src, t0: performance.now(), dur: dur, g0: g0, p0: p0, power: power,
                        cue: { x: cue.x, y: cue.y }, dx: aimDir.x, dy: aimDir.y, side: state.spin.x * R * 0.6 };
