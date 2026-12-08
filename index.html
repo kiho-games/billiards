@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  KIHO 당구 게임 v1.0 · 3구 / 4구 (Carom Billiards)
+  KIHO 당구 게임 v1.1 · 3구 / 4구 (Carom Billiards)
   Copyright (c) 2026 kihochoi <kihochoi.business@gmail.com>. All rights reserved.
 
   본 소스 코드와 게임 기능(물리 엔진, 당점/스핀 시스템, 조준·스트로크 조작 방식,
@@ -24,7 +24,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>KIHO 당구 게임 v1.0</title>
+<title>KIHO 당구 게임 v1.1</title>
 <style>
   :root{
     --bg:#12161c;
@@ -370,6 +370,22 @@
 </style>
 </head>
 <body>
+<!-- 게임 스크립트가 끝까지 실행되면 숨겨짐. 미리보기(파일 앱·메신저·메일)처럼 스크립트가 안 도는 곳에서는 남아서 안내 -->
+<div id="bootFail" style="position:fixed;left:8px;right:8px;bottom:8px;z-index:1000;background:#3a1714;color:#fff;border:1px solid #ff7a6b;
+  border-radius:10px;padding:10px 12px;font:13px/1.5 -apple-system,'Malgun Gothic',sans-serif">
+  <b>게임이 시작되지 않았습니다.</b> 버튼이 반응하지 않으면 미리보기 화면일 수 있습니다.<br>
+  파일 앱·카카오톡·메일 등의 <b>미리보기에서는 실행되지 않습니다</b> → <b>사파리</b>에서 웹 주소로 열어 주세요.
+  <pre id="bootErr" style="display:none;white-space:pre-wrap;margin:6px 0 0;font-size:11px;color:#ffd0c8"></pre>
+</div>
+<script>
+  // 시작 중 오류가 나면 화면에 그대로 보여 줌 (아이폰처럼 개발자 도구가 없는 곳에서 원인 확인용)
+  window.addEventListener("error", function (e) {
+    var b = document.getElementById("bootFail"), t = document.getElementById("bootErr");
+    if (!b || !t) return;
+    b.style.display = "block"; t.style.display = "block";
+    t.textContent += "오류: " + (e.message || e) + (e.lineno ? " (줄 " + e.lineno + ")" : "") + String.fromCharCode(10);
+  });
+</script>
 <div id="rotateHint" class="rotatehint">
   <div class="ri-icon">📱</div>
   <div class="ri-title">휴대폰을 가로로 돌려 주세요</div>
@@ -380,7 +396,7 @@
 <div class="wrap">
   <div class="header">
     <div class="titlerow">
-      <h1 class="apptitle"><span>KIHO</span> 당구 게임 <small class="ver">v1.0</small></h1>
+      <h1 class="apptitle"><span>KIHO</span> 당구 게임 <small class="ver">v1.1</small></h1>
       <button id="tbToggle" class="tbtoggle" title="상단 버튼 줄 접기/펼치기 (H)">▲ 버튼 접기</button>
     </div>
     <div class="toolbar">
@@ -512,7 +528,7 @@
   </div>
 
   <div class="copyright">
-    KIHO 당구 게임 v1.0 · © 2026 kihochoi · All rights reserved. 소스 및 기능의 무단 복제·배포·상업적 이용 금지 ·
+    KIHO 당구 게임 v1.1 · © 2026 kihochoi · All rights reserved. 소스 및 기능의 무단 복제·배포·상업적 이용 금지 ·
     문의 <a href="mailto:kihochoi.business@gmail.com">kihochoi.business@gmail.com</a>
   </div>
 </div>
@@ -556,7 +572,7 @@
 
 <div id="menu" class="menu">
   <div class="menucard">
-    <h2><span>KIHO</span> 당구 게임 <small class="ver">v1.0</small></h2>
+    <h2><span>KIHO</span> 당구 게임 <small class="ver">v1.1</small></h2>
     <div class="menusec">
       <div class="menutitle">2인 대전</div>
       <div class="menurow">
@@ -594,14 +610,14 @@
 
 <script>
 /*!
- * KIHO 당구 게임 v1.0 · 3구 / 4구 (Carom Billiards)
+ * KIHO 당구 게임 v1.1 · 3구 / 4구 (Carom Billiards)
  * Copyright (c) 2026 kihochoi <kihochoi.business@gmail.com>. All rights reserved.
  * Unauthorized copying, modification, distribution or commercial use of this
  * source code and its features is strictly prohibited without prior written permission.
  */
 (function(){
   "use strict";
-  const APP_VERSION = "1.0";             // KIHO 당구 게임 버전
+  const APP_VERSION = "1.1";             // KIHO 당구 게임 버전
 
   // ---- 당구대 규격 (내경 mm, 공 지름 mm, 쿠션 높이 mm) ----
   const TABLES = {
@@ -3700,6 +3716,7 @@
       // 테이블 위 큐 잡기 → 뒤로 당겼다 밀기
       // 처음 움직임이 큐 축과 나란하면 당겼다 밀기, 옆으로면 큐를 돌려 각도 조정
       tstroke.active = true; tstroke.sx = p.x; tstroke.sy = p.y; tstroke.mode = null;
+      tstroke.touch = e.pointerType === "touch" || e.pointerType === "pen";
       tstroke.lx = undefined; tstroke.ly = undefined;
       tstroke.aim0 = Math.atan2(aimDir.y, aimDir.x);
       tstroke.back = 0; tstroke.maxBack = 0; tstroke.power = 0;
@@ -3729,7 +3746,12 @@
       return;
     }
     if (tstroke.active) { tableStrokeMove(p, e); return; }
-    if (drag.active && !state.shooting) { setAimFromPointer(); return; }
+    if (drag.active && !state.shooting) {
+      // 수구 바로 옆에서는 손가락이 조금만 움직여도 방향이 크게 튀므로 무시 (수구에서 멀리 끌수록 정밀)
+      const cue = shooterBall();
+      if (!cue || Math.hypot(p.x - cue.x, p.y - cue.y) >= Math.max(R * 2.5, screenToLogical(24))) setAimFromPointer();
+      return;
+    }
     // 공 위: 잡기 커서 / 큐 위: 당기기 커서
     const hb = ballAt(p.x, p.y);
     const overBall = !state.shooting && !!hb && Math.hypot(hb.x - p.x, hb.y - p.y) <= R;
@@ -3748,6 +3770,11 @@
     const tol = Math.max(R * 1.4, 12, touchTol || 0);
     return behind > R * (touchTol ? 1.6 : 1.1) && behind < R + 4 + 1420 * SCALE && perp < tol;
   }
+  // 화면 px → 논리 좌표 px (당구대가 작게 보일수록 큰 값)
+  function screenToLogical(n) {
+    const r = cvs.getBoundingClientRect();
+    return r.width ? n * TW / r.width : n;
+  }
   // 터치 허용 폭: 화면에서 좌우 22px (손가락 크기) → 논리 좌표로 변환
   function touchCueTol(e) {
     if (!e || (e.pointerType !== "touch" && e.pointerType !== "pen")) return 0;
@@ -3755,7 +3782,7 @@
     return r.width ? 22 * TW / r.width : 0;
   }
   // 큐 회전 감도: 큐 축과 수직으로 움직인 거리 1px당 회전 각도 (잡은 위치와 무관, Shift: 더 정밀)
-  const ROT_DEG_PX = 0.08, ROT_DEG_PX_FINE = 0.015;
+  const ROT_DEG_PX = 0.08, ROT_DEG_PX_FINE = 0.015;   // 화면 1px당 각도 (가속 계수 0.35~1.6 을 곱함)
   function aimDegText() {
     let d = Math.atan2(-aimDir.y, aimDir.x) * 180 / Math.PI;   // 화면 기준: 오른쪽 0°, 위쪽 +
     if (d < 0) d += 360;
@@ -3858,14 +3885,19 @@
   function tableStrokeMove(p, e) {
     const now = performance.now();
     if (!tstroke.mode) {
+      // 당기기/돌리기 판정: 손 떨림에 잘못 정해지지 않도록 화면에서 충분히(마우스 8px · 손가락 14px) 움직인 뒤,
+      // 큐 축과의 각도가 애매한(45° ± 10°) 동안은 판정을 미루고 더 움직여 보고 정함
       const mx = p.x - tstroke.sx, my = p.y - tstroke.sy;
-      if (Math.hypot(mx, my) < 5) return;
+      const dist = Math.hypot(mx, my), px = screenToLogical(tstroke.touch ? 14 : 8);
+      if (dist < px) return;
       const along = Math.abs(mx * aimDir.x + my * aimDir.y);
       const perp = Math.abs(mx * -aimDir.y + my * aimDir.x);
-      tstroke.mode = perp > along ? "rotate" : "stroke";
+      const ang = Math.atan2(perp, along) * 180 / Math.PI;      // 0° = 큐 축 방향, 90° = 옆으로
+      if (ang > 35 && ang < 55 && dist < px * 2.5) return;
+      tstroke.mode = ang >= 45 ? "rotate" : "stroke";
       if (tstroke.mode === "rotate") {
         tstroke.sx = p.x; tstroke.sy = p.y; tstroke.aim0 = Math.atan2(aimDir.y, aimDir.x);
-        tstroke.lx = p.x; tstroke.ly = p.y;
+        tstroke.lx = p.x; tstroke.ly = p.y; tstroke.lt = now;
       }
     }
     if (tstroke.mode === "rotate") {
@@ -3877,7 +3909,13 @@
       const lx = tstroke.lx === undefined ? tstroke.sx : tstroke.lx, ly = tstroke.ly === undefined ? tstroke.sy : tstroke.ly;
       const dperp = (p.x - lx) * -aimDir.y + (p.y - ly) * aimDir.x;
       tstroke.lx = p.x; tstroke.ly = p.y;
-      const a = Math.atan2(aimDir.y, aimDir.x) - dperp * k * Math.PI / 180;
+      // 감도는 화면 px 기준 (휴대폰처럼 당구대가 작아도 같은 손 움직임 = 같은 각도)
+      // + 천천히 움직이면 더 정밀, 빠르게 휙 움직이면 크게 (마우스 가속처럼)
+      const dScr = dperp / screenToLogical(1);
+      const dt = Math.max(1, now - (tstroke.lt || now - 16));
+      tstroke.lt = now;
+      const accel = Math.min(1.6, Math.max(0.35, 0.35 + Math.abs(dScr) / dt));
+      const a = Math.atan2(aimDir.y, aimDir.x) - dScr * accel * k * Math.PI / 180;
       aimDir.x = Math.cos(a); aimDir.y = Math.sin(a);
       document.getElementById("msg").textContent = "조준 " + aimDegText() +
         (k === ROT_DEG_PX_FINE ? " · 초정밀(Shift)" : " · Shift를 누르면 더 정밀") + " · ←/→ 0.1°";
@@ -4551,6 +4589,7 @@
   fitLayout();
   showMenu();                                    // 처음 시작 시 메뉴(대전 / 연습 과정) 표시
   requestAnimationFrame(function (t) { last = t; loop(t); });
+  { const bf = document.getElementById("bootFail"); if (bf && !document.getElementById("bootErr").textContent) bf.style.display = "none"; }   // 정상 시작
 })();
 </script>
 </body>
