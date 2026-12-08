@@ -512,9 +512,27 @@
       sound.cueBufs = pcmBufs(CUE_PCM);
       sound.cushBufs = pcmBufs(CUSH_PCM);
     }
-    if (sound.ctx.state === "suspended") sound.ctx.resume();
+    if (sound.ctx.state === "suspended" || sound.ctx.state === "interrupted") sound.ctx.resume();
     return sound.ctx;
   }
+  // 아이폰(iOS Safari): 소리는 터치를 뗄 때·클릭 같은 사용자 동작 안에서만 켤 수 있음.
+  // 샷은 타이머(팔로스루 관찰 후)에서 나가므로, 첫 터치 때 미리 소리를 켜 두기 위한 잠금 해제.
+  function unlockAudio() {
+    const ac = audio();
+    if (!ac) return;
+    try {
+      const b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource();
+      s.buffer = b; s.connect(ac.destination); s.start(0);
+    } catch (e) {}
+    if (ac.state === "running") {
+      ["touchend", "pointerup", "click", "keydown"].forEach(function (t) {
+        document.removeEventListener(t, unlockAudio, true);
+      });
+    }
+  }
+  ["touchend", "pointerup", "click", "keydown"].forEach(function (t) {
+    document.addEventListener(t, unlockAudio, true);
+  });
   function outNode(ac, pan) {
     if (ac.createStereoPanner) {
       const p = ac.createStereoPanner();
