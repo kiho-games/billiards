@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  KIHO 당구 게임 v1.2 · 3구 / 4구 (Carom Billiards)
+  KIHO 당구 게임 v1.3 · 3구 / 4구 (Carom Billiards)
   Copyright (c) 2026 kihochoi <kihochoi.business@gmail.com>. All rights reserved.
 
   본 소스 코드와 게임 기능(물리 엔진, 당점/스핀 시스템, 조준·스트로크 조작 방식,
@@ -24,7 +24,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>KIHO 당구 게임 v1.2</title>
+<title>KIHO 당구 게임 v1.3</title>
 <style>
   :root{
     --bg:#12161c;
@@ -117,9 +117,51 @@
   .setrow{display:grid;grid-template-columns:150px 1fr 56px;gap:10px;align-items:center;margin:6px 0;font-size:13px}
   .setrow input[type=range]{width:100%;accent-color:var(--accent)}
   .setrow span{color:var(--accent);font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+  #thickLabel{display:none !important}   /* 두께 글씨 숨김 (그림 · 슬라이더만) */
+  /* 오른쪽 설명 글씨 숨김: 큐 패널 안내 · 연습 줄 오른쪽 힌트 */
+  #styleBadge,#strokeLabel,#prHint,#soloHint{display:none !important}
+  #thickRange{display:none !important}
+  /* 오른쪽 큐 패널을 당구대에 바짝 붙임 (트랙을 당구대 쪽 가장자리에) */
+  .playrow > .stroke{width:30px;margin-left:-6px}
+  body.tbcollapsed .playrow > .stroke{margin-left:-4px}
+  body.sidescore #sideR > .stroke.stroke{width:30px;align-self:flex-start;margin-left:-4px}   /* 아래쪽 양옆 배치 규칙보다 우선 */
+  /* 양옆 배치 점수판: 긴 이름은 잘리지 않고 단어 단위로 2줄 */
+  body.sidescore .sidecol .pname.pname{white-space:normal;word-break:keep-all;text-align:center;line-height:1.15;max-width:none}
+  #powerPct{white-space:nowrap}
+  /* ---------- 좁은 화면: 윗줄 글씨가 겹치거나 잘리지 않게 ---------- */
+  /* 점수판은 최소 130px 를 지키고, 가운데(안내 문구 · 규격)는 남는 폭만 씀 → 넘치면 문구가 줄바꿈 */
+  .topbar{grid-template-columns:minmax(130px,1fr) minmax(0,auto) minmax(130px,1fr)}
+  .topbar .mid,.topbar .midcol{min-width:0;max-width:100%}
+  .topbar #msg{max-width:min(520px,100%)}
+  .topbar #spec{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  /* 점수판이 좁으면 이름을 찌그러뜨리지 않고 점수를 아랫줄로 */
+  .topbar .player{flex-wrap:wrap;row-gap:0}
+  .topbar .pinfo{flex:1 1 64px;min-width:64px}
+  .topbar .pname{white-space:normal;word-break:keep-all;line-height:1.15}   /* 긴 이름은 …로 자르지 않고 단어 단위로 줄바꿈 */
+  @media (max-width:720px){
+    .topbar .player{gap:6px;padding:3px 8px}
+    .topbar .player .dot,.topbar .player .psub{display:none}   /* 이름과 점수만 (기록은 넓은 화면 · 양옆 배치에서) */
+    .topbar .pname{font-size:11px}
+    body.tbcollapsed .topbar .minibar{display:grid;grid-template-columns:repeat(3,24px);gap:3px}   /* 작은 버튼 2줄로 → 점수판 자리 확보 */
+  }   /* 두께 아래 슬라이더 없앰 (두께 그림을 좌우로 끌어 조절 · 더블클릭: 정면) */
+  /* 큐 높이 · 두께 슬라이더: 얇은 막대 + 가는 손잡이 */
+  #elevRange,#thickRange{-webkit-appearance:none;appearance:none;height:16px;background:transparent;cursor:pointer;touch-action:none}
+  #elevRange::-webkit-slider-runnable-track,#thickRange::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:rgba(255,255,255,.22)}
+  #elevRange::-moz-range-track,#thickRange::-moz-range-track{height:3px;border-radius:2px;background:rgba(255,255,255,.22)}
+  #elevRange::-webkit-slider-thumb,#thickRange::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:6px;height:15px;margin-top:-6px;
+    border-radius:3px;border:none;box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+  #elevRange::-moz-range-thumb,#thickRange::-moz-range-thumb{width:6px;height:15px;border-radius:3px;border:none;box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+  #elevRange::-webkit-slider-thumb{background:#e3c341} #elevRange::-moz-range-thumb{background:#e3c341}
+  #thickRange::-webkit-slider-thumb{background:var(--accent)} #thickRange::-moz-range-thumb{background:var(--accent)}
+  /* 초크 버튼: 3번 이상 치면 깜빡여 알림 */
+  .chalkico{color:#4a8ef0}
+  #chalkBtn.warn,#miniChalk.warn{border-color:#ff7a6b;animation:chalkWarn 1.2s ease-in-out infinite}
+  @keyframes chalkWarn{50%{box-shadow:0 0 0 3px rgba(255,122,107,.35)}}
   .setrow small{grid-column:1/-1;color:var(--muted);font-size:11px;margin-top:-4px}
   .spinpop{position:fixed;z-index:20;width:120px;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px}
   .spinpop.hidden{display:none}
+  .spinpop.sticky{pointer-events:auto}
+  .spinpop.sticky #spinBig{touch-action:none;cursor:crosshair}
   #spinBig{width:120px;height:120px;border-radius:50%;background:#f4f1e4;
     box-shadow:0 12px 40px rgba(0,0,0,.6),0 0 0 3px rgba(76,195,138,.7)}
   .spinpoplabel{font-size:14px;font-weight:700;color:#fff;background:rgba(0,0,0,.65);padding:3px 10px;border-radius:8px;white-space:nowrap}
@@ -174,6 +216,7 @@
   .modes button:hover{border-color:#3d4b5c}
   .modes button.on{background:var(--accent);color:#062015;border-color:var(--accent);font-weight:700}
   .modes button.ghost{color:var(--muted)}
+  .modes button.ghost.on{color:#062015}   /* 켜진 버튼(예: 🔊 소리) 글씨가 초록 바탕에 묻히지 않게 */
   .tablewrap{position:relative;display:flex;justify-content:center;align-items:center}
   /* 샷 클락 (2인 대전) · 공 이동 시간 */
   .clockbox{position:absolute;left:6px;top:4px;z-index:3;display:flex;align-items:center;gap:6px;padding:2px 6px 2px 8px;
@@ -250,7 +293,7 @@
   #table.overcue{cursor:grab}
   .shotinfo{margin-top:4px;padding:3px 10px;border:1px solid var(--line);border-radius:8px;
     background:var(--panel);font-size:12px;color:var(--txt);display:flex;flex-wrap:wrap;gap:2px 14px;
-    height:40px;overflow-y:auto;align-content:center;line-height:1.35}
+    height:40px;overflow-y:auto;align-content:center;align-content:safe center;line-height:1.35}   /* safe: 넘쳐도 윗줄이 잘리지 않게 */
   .shotinfo b{color:var(--accent)}
   .shotinfo .si-muted{color:var(--muted)}
   body.fs .shotinfo{margin-top:4px;padding:3px 8px}
@@ -262,7 +305,7 @@
   .replaybtn:disabled{opacity:.4;cursor:default}
   body.fs .replaybtn{margin-top:4px}
   .thickbox{display:flex;flex-direction:column;align-items:center;gap:4px}
-  #thick{width:68px;height:42px;border-radius:10px;background:#1d5fc9;cursor:ew-resize;touch-action:none;
+  #thick{width:84px;height:52px;border-radius:11px;background:#1d5fc9;cursor:ew-resize;touch-action:none;
     box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
   #thickRange{width:68px;accent-color:var(--accent)}
   /* ---------- 버튼 숨김 모드: 당점·두께를 윗줄로, 안내 문구는 당구대 위 레일에 겹쳐 표시 → 당구대 확대 ---------- */
@@ -274,7 +317,7 @@
   body.tbcollapsed .topslot .spinbox,
   body.tbcollapsed .topslot .thickbox{flex-direction:row;gap:5px}
   body.tbcollapsed .topslot #spin{width:36px;height:36px}
-  body.tbcollapsed .topslot #thick{width:56px;height:34px;border-radius:8px}
+  body.tbcollapsed .topslot #thick{width:70px;height:43px;border-radius:9px}
   body.tbcollapsed .topslot .thickbox{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:5px;row-gap:2px;align-items:center}
   body.tbcollapsed .topslot #thick{grid-column:1;grid-row:1}
   body.tbcollapsed .topslot #thickRange{grid-column:1;grid-row:2;width:72px;margin:0}
@@ -287,7 +330,7 @@
   body.tbcollapsed .tablewrap > #msg:empty{display:none}
   body.fhmode.tbcollapsed .tablewrap > #msg{top:auto;bottom:24%}   /* 파이브앤하프: 레일 숫자를 가리지 않게 테이블 가운데 아래쪽 */
   body.mobile.tbcollapsed .topslot #spin{width:29px;height:29px}
-  body.mobile.tbcollapsed .topslot #thick{width:46px;height:28px}
+  body.mobile.tbcollapsed .topslot #thick{width:58px;height:36px}
   body.mobile.tbcollapsed .topslot .spinlabel{display:none}   /* 휴대폰: 그림만 (당점 글씨는 누르면 큰 원에 표시) */
   body.mobile.tbcollapsed .mid{gap:6px}
   /* ---------- 점수판 양옆 배치 (버튼 숨김 + 화면 높이가 부족할 때 자동): 윗줄을 없애 당구대 높이 최대 ---------- */
@@ -298,7 +341,7 @@
   body.sidescore .sidecol .spinbox,
   body.sidescore .sidecol .thickbox{flex-direction:column;gap:3px}
   body.sidescore .sidecol #spin{width:45px;height:45px}
-  body.sidescore .sidecol #thick{width:60px;height:36px;border-radius:8px}
+  body.sidescore .sidecol #thick{width:76px;height:47px;border-radius:9px}
   body.sidescore .sidecol #thickRange{display:block;width:84px;margin:0}
   body.sidescore .sidecol .spinlabel{font-size:10px;text-align:center;max-width:none}
   body.sidescore .sidecol .player{flex-direction:column;align-items:center;gap:2px;padding:6px 4px;width:100%;text-align:center}
@@ -311,7 +354,7 @@
   body.sidescore #sideR #strokeTrack{min-height:60px}
   body.mobile.sidescore .sidecol{width:60px;gap:5px}
   body.mobile.sidescore .sidecol #spin{width:34px;height:34px}
-  body.mobile.sidescore .sidecol #thick{width:48px;height:28px}
+  body.mobile.sidescore .sidecol #thick{width:56px;height:35px}
   body.mobile.sidescore .sidecol #thickRange{width:58px}
   body.mobile.sidescore .sidecol .spinlabel{display:none}
   body.mobile.sidescore .sidecol .player{padding:3px 2px}
@@ -396,7 +439,7 @@
 <div class="wrap">
   <div class="header">
     <div class="titlerow">
-      <h1 class="apptitle"><span>KIHO</span> 당구 게임 <small class="ver">v1.2</small></h1>
+      <h1 class="apptitle"><span>KIHO</span> 당구 게임 <small class="ver">v1.3</small></h1>
       <button id="tbToggle" class="tbtoggle" title="상단 버튼 줄 접기/펼치기 (H)">▲ 버튼 접기</button>
     </div>
     <div class="toolbar">
@@ -417,6 +460,7 @@
         <button data-skin="wood">원목 · 그레이</button>
         <button id="points" class="ghost">포인트 숫자</button>
         <span class="sep"></span>
+        <button id="chalkBtn" class="ghost" title="초크 칠하기 (C) · 칠한 뒤 3번 넘게 치면 삑사리가 날 수 있음"><span class="chalkico">◼</span> 초크</button>
         <button id="soundBtn" class="ghost" title="효과음 켜기/끄기">🔊 소리</button>
         <button id="settingsBtn" class="ghost" title="물리 · 효과음 설정 (자동 저장)">⚙ 설정</button>
       </div>
@@ -438,6 +482,7 @@
         <button id="miniRestart" class="tbtoggle" title="새 게임 / 다시">↺</button>
         <button id="miniFs" class="tbtoggle" title="전체 화면 (F)">⛶</button>
         <button id="miniReplay" class="tbtoggle" title="직전 샷 리플레이" disabled>▶</button>
+        <button id="miniChalk" class="tbtoggle" title="초크 칠하기 (C)"><span class="chalkico">◼</span></button>
       </div>
       <div id="msg">3구: 쿠션 3번 이상 + 두 공 모두 맞히기</div>
       <div id="spec"></div>
@@ -518,17 +563,17 @@
   </div>
 
   <div class="shotrow">
-    <div id="shotInfo" class="shotinfo"><span class="si-muted">빈 곳 클릭/드래그: 방향 · 공 드래그: 이동 · 테이블 큐를 잡고 당겼다 놓기: 밀어치기 · 당겼다 밀기: 끊어치기 / 옆으로: 회전 · 오른쪽 패널로도 샷 · 샷 후 강도·끊기/밀기 정보 표시</span></div>
+    <div id="shotInfo" class="shotinfo"><span class="si-muted">큐(뒷대·조준 점선)를 옆으로 끌기: 방향 · 공 드래그: 이동 · 큐를 잡고 당겼다 놓기: 밀어치기 · 당겼다 밀기: 끊어치기 · 오른쪽 패널로도 샷 · 샷 후 강도·끊기/밀기 정보 표시</span></div>
     <button id="replayBtn" class="replaybtn" disabled title="직전 샷을 다시 보며 궤적·각도·포인트 계산 표시">▶ 리플레이</button>
   </div>
 
   <div class="bottom">
     <div class="powerwrap"><div id="power"></div></div>
-    <div id="hint">빈 곳 클릭/드래그: 방향 · 공 드래그: 위치 이동 · 테이블 위 큐를 잡고 당겼다 놓으면 밀어치기 · 당겼다 밀면 끊어치기 (오른쪽 패널도 같음)</div>
+    <div id="hint">큐(뒷대·조준 점선)를 옆으로 끌기: 방향 · 공 드래그: 위치 이동 · 테이블 위 큐를 잡고 당겼다 놓으면 밀어치기 · 당겼다 밀면 끊어치기 (오른쪽 패널도 같음)</div>
   </div>
 
   <div class="copyright">
-    KIHO 당구 게임 v1.2 · © 2026 kihochoi · All rights reserved. 소스 및 기능의 무단 복제·배포·상업적 이용 금지 ·
+    KIHO 당구 게임 v1.3 · © 2026 kihochoi · All rights reserved. 소스 및 기능의 무단 복제·배포·상업적 이용 금지 ·
     문의 <a href="mailto:kihochoi.business@gmail.com">kihochoi.business@gmail.com</a>
   </div>
 </div>
@@ -572,7 +617,7 @@
 
 <div id="menu" class="menu">
   <div class="menucard">
-    <h2><span>KIHO</span> 당구 게임 <small class="ver">v1.2</small></h2>
+    <h2><span>KIHO</span> 당구 게임 <small class="ver">v1.3</small></h2>
     <div class="menusec">
       <div class="menutitle">2인 대전</div>
       <div class="menurow">
@@ -610,14 +655,14 @@
 
 <script>
 /*!
- * KIHO 당구 게임 v1.2 · 3구 / 4구 (Carom Billiards)
+ * KIHO 당구 게임 v1.3 · 3구 / 4구 (Carom Billiards)
  * Copyright (c) 2026 kihochoi <kihochoi.business@gmail.com>. All rights reserved.
  * Unauthorized copying, modification, distribution or commercial use of this
  * source code and its features is strictly prohibited without prior written permission.
  */
 (function(){
   "use strict";
-  const APP_VERSION = "1.2";             // KIHO 당구 게임 버전
+  const APP_VERSION = "1.3";             // KIHO 당구 게임 버전
 
   // ---- 당구대 규격 (내경 mm, 공 지름 mm, 쿠션 높이 mm) ----
   const TABLES = {
@@ -788,6 +833,25 @@
     const pan = typeof x === "number" && TW ? (x / TW * 2 - 1) * 0.7 : 0;
     const out = outNode(ac, pan);
     const v = sound.vol * Math.pow(k, 0.65) * (type === "ball" ? sound.ballVol : 1);   // 공 충돌음은 설정 배율 적용
+    if (type === "miscue") {
+      // 삑사리: 팁이 공에서 미끄러지는 날카로운 '삑' + 얇은 딱
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = "triangle"; o.frequency.setValueAtTime(jit(2700, 0.05), now); o.frequency.exponentialRampToValueAtTime(1500, now + 0.11);
+      g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.45 * sound.vol, now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+      o.connect(g); g.connect(out); o.start(now); o.stop(now + 0.15);
+      burst(ac, out, now, "highpass", 3800, 0.7, 0.025, 0.5 * sound.vol);
+      thump(ac, out, now, 700, 300, 0.02, 0.3 * sound.vol);
+      return;
+    }
+    if (type === "chalk") {
+      // 초크 칠하기: 팁을 초크에 비비는 '사각사각' (짧은 고음 잡음 5번)
+      for (let i = 0; i < 5; i++) {
+        const t = now + 0.12 + i * 0.12 + Math.random() * 0.02;
+        burst(ac, out, t, "bandpass", jit(i % 2 ? 4200 : 3000, 0.1), 0.8, 0.08, (0.22 + 0.1 * Math.random()) * sound.vol);
+      }
+      return;
+    }
     // 녹음 샘플 재생: 무작위 1개 + 재생 속도 변화(음높이) + 약한 소리는 고음을 줄여 부드럽게
     if (type === "cushion" && sound.cushBufs.length >= 2) {
       // 당구대: 둔한 '퉁'(쿠션 고무) 위에 세게 맞을수록 또렷한 '탁'(레일)을 더 섞음
@@ -1077,15 +1141,33 @@
   const spinBig = document.getElementById("spinBig");
   const bctx = spinBig.getContext("2d");
   const SPIN_BIG = 120;
-  const spinPop = { open: false, sx: 0, sy: 0, x0: 0, y0: 0, closeT: null };
+  const spinPop = { open: false, sx: 0, sy: 0, x0: 0, y0: 0, closeT: null, sticky: false, holdT: null, moved: false, bigDown: false };
+  function placeSpinPop(x, y) {               // 화면 밖으로 나가지 않게 (x, y) 를 중심으로
+    const cx = Math.max(SPIN_BIG / 2 + 8, Math.min(window.innerWidth - SPIN_BIG / 2 - 8, x));
+    const cy = Math.max(SPIN_BIG / 2 + 8, Math.min(window.innerHeight - SPIN_BIG / 2 - 40, y));
+    spinPopEl.style.left = (cx - SPIN_BIG / 2) + "px";
+    spinPopEl.style.top = (cy - SPIN_BIG / 2) + "px";
+  }
+  function setSticky(on) { spinPop.sticky = on; spinPopEl.classList.toggle("sticky", on); }
+  // 열린 채로 두는 당점 팝업 (수구를 탭했을 때 · 당점 원을 길게 눌렀을 때)
+  function openSpinPopSticky(x, y) {
+    if (spinPop.closeT) { clearTimeout(spinPop.closeT); spinPop.closeT = null; }
+    placeSpinPop(x, y);
+    spinPopEl.classList.remove("hidden");
+    spinPop.open = true; setSticky(true);
+    drawSpin();
+    document.getElementById("spinPopLabel").textContent = document.getElementById("spinLabel").textContent + " · 눌러서 정하기";
+  }
+  function closeSpinPopNow() {
+    if (spinPop.closeT) { clearTimeout(spinPop.closeT); spinPop.closeT = null; }
+    spinPop.open = false; setSticky(false); spinPop.bigDown = false; spinPopEl.classList.add("hidden");
+  }
   function openSpinPop(e) {
     const r = spinCvs.getBoundingClientRect();
     // 작은 원 위치를 중심으로, 화면 밖으로 나가지 않게
-    const cx = Math.max(SPIN_BIG / 2 + 8, Math.min(window.innerWidth - SPIN_BIG / 2 - 8, r.left + r.width / 2 + SPIN_BIG * 0.35));
-    const cy = Math.max(SPIN_BIG / 2 + 8, Math.min(window.innerHeight - SPIN_BIG / 2 - 40, r.top + r.height / 2));
-    spinPopEl.style.left = (cx - SPIN_BIG / 2) + "px";
-    spinPopEl.style.top = (cy - SPIN_BIG / 2) + "px";
+    placeSpinPop(r.left + r.width / 2 + SPIN_BIG * 0.35, r.top + r.height / 2);
     spinPopEl.classList.remove("hidden");
+    setSticky(false);
     spinPop.open = true;
     spinPop.sx = e.clientX; spinPop.sy = e.clientY;
     spinPop.x0 = state.spin.x; spinPop.y0 = state.spin.y;
@@ -1109,20 +1191,67 @@
     if (!spinPop.open) return;
     // 최종 위치를 잠깐 보여 주고 닫기
     spinPop.closeT = setTimeout(function () {
-      spinPop.open = false; spinPopEl.classList.add("hidden"); spinPop.closeT = null;
+      spinPop.open = false; setSticky(false); spinPopEl.classList.add("hidden"); spinPop.closeT = null;
     }, 250);
   }
   spinCvs.addEventListener("pointerdown", function (e) {
-    spinDrag = true;
+    if (spinPop.sticky) { closeSpinPopNow(); e.preventDefault(); return; }   // 열려 있으면 다시 누르면 닫기
+    spinDrag = true; spinPop.moved = false;
     if (spinCvs.setPointerCapture) { try { spinCvs.setPointerCapture(e.pointerId); } catch (err) {} }
     openSpinPop(e);
     e.preventDefault();
   });
   spinCvs.addEventListener("pointermove", function (e) {
-    if (spinDrag) { moveSpinPop(e); e.preventDefault(); }
+    if (!spinDrag) return;
+    if (!spinPop.moved && Math.hypot(e.clientX - spinPop.sx, e.clientY - spinPop.sy) > 6) {
+      spinPop.moved = true;
+    }
+    moveSpinPop(e); e.preventDefault();
   });
-  spinCvs.addEventListener("pointerup", function () { spinDrag = false; closeSpinPop(); });
-  spinCvs.addEventListener("pointercancel", function () { spinDrag = false; closeSpinPop(); });
+  function spinCvsUp() {
+    if (!spinDrag) return;
+    spinDrag = false;
+    if (!spinPop.moved && spinPop.open) {        // 탭: 팝업을 열어 둠 → 큰 원을 눌러 정하면 닫힘
+      setSticky(true);
+      document.getElementById("spinPopLabel").textContent = document.getElementById("spinLabel").textContent + " · 눌러서 정하기";
+    } else closeSpinPop();                       // 끌어서 정함: 바로 닫힘
+  }
+  spinCvs.addEventListener("pointerup", spinCvsUp);
+  spinCvs.addEventListener("pointercancel", spinCvsUp);
+  // 열린 팝업의 큰 원: 누른 곳이 곧 당점 (끌어서 조정) → 손을 떼면 정해지고 팝업 닫힘
+  function setSpinFromBig(e) {
+    const r = spinBig.getBoundingClientRect();
+    const x = (e.clientX - r.left) * (SP / r.width), y = (e.clientY - r.top) * (SP / r.height);
+    let nx = (x - SP_C) / SP_LR, ny = (y - SP_C) / SP_LR;
+    const m = Math.hypot(nx, ny);
+    if (m > 1) { nx /= m; ny /= m; }
+    state.spin.x = nx; state.spin.y = -ny;
+    drawSpin(); updateSpinLabel();
+    document.getElementById("spinPopLabel").textContent = document.getElementById("spinLabel").textContent;
+  }
+  spinBig.addEventListener("pointerdown", function (e) {
+    if (!spinPop.sticky) return;
+    spinPop.bigDown = true;
+    if (spinBig.setPointerCapture) { try { spinBig.setPointerCapture(e.pointerId); } catch (err) {} }
+    setSpinFromBig(e);
+    e.preventDefault(); e.stopPropagation();
+  });
+  spinBig.addEventListener("pointermove", function (e) {
+    if (spinPop.bigDown) { setSpinFromBig(e); e.preventDefault(); }
+  });
+  function spinBigUp() {
+    if (!spinPop.bigDown) return;
+    spinPop.bigDown = false;
+    setSticky(false);
+    closeSpinPop();                              // 당점이 정해지면 팝업 닫힘
+  }
+  spinBig.addEventListener("pointerup", spinBigUp);
+  spinBig.addEventListener("pointercancel", spinBigUp);
+  // 팝업 밖을 누르거나 Esc → 바꾸지 않고 닫기
+  document.addEventListener("pointerdown", function (e) {
+    if (spinPop.sticky && !spinPopEl.contains(e.target) && e.target !== spinCvs) closeSpinPopNow();
+  }, true);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && spinPop.sticky) closeSpinPopNow(); });
 
   // ---------- setup ----------
   function buildBalls() {
@@ -1775,13 +1904,14 @@
     }
     return { fx: fx, fy: fy, cue: { x: cue.x, y: cue.y }, fan: fan, main: main };
   }
-  function drawFhFree() {
+  // snapL: 리플레이용 — 친 순간에 저장해 둔 계산선을 그대로 그림
+  function drawFhFree(snapL) {
     // 공이 굴러가는 동안(놓은 큐가 날아가는 중 포함)은 친 순간의 선을 그대로 고정하고 흐리게
     const f = state.fh;
-    const moving = state.shooting || !!state.strike;
-    const L = moving ? f.lastLive : fhLive();
+    const moving = !snapL && (state.shooting || !!state.strike);
+    const L = snapL || (moving ? f.lastLive : fhLive());
     if (!L) return;
-    if (!moving) f.lastLive = L;
+    if (!moving && !snapL) f.lastLive = L;
     const midY = (PLAY.y0 + PLAY.y1) / 2;
     ctx.save();
     if (moving) ctx.globalAlpha = 0.4;
@@ -1792,8 +1922,8 @@
     // 1) 모든 기본 계산선: 1쿠션 다이아몬드(0~80)마다 수구 → 1쿠션 → 2쿠션 → 3쿠션
     for (const k of L.fan) {
       ctx.beginPath(); ctx.moveTo(L.cue.x, L.cue.y); ctx.lineTo(k.c1.x, k.c1.y); ctx.lineTo(k.c2.x, k.c2.y); ctx.lineTo(k.t3.x, k.t3.y);
-      ctx.lineWidth = 2.6; ctx.strokeStyle = "rgba(0,0,0,.30)"; ctx.stroke();   // 어두운 테두리로 파란 천 위에서 또렷하게
-      ctx.lineWidth = 1.3; ctx.strokeStyle = "rgba(255,236,140,.72)"; ctx.stroke();
+      ctx.lineWidth = 2.6; ctx.strokeStyle = "rgba(0,0,0,.15)"; ctx.stroke();   // 어두운 테두리로 파란 천 위에서 또렷하게
+      ctx.lineWidth = 1.3; ctx.strokeStyle = "rgba(255,236,140,.36)"; ctx.stroke();
       const ty = k.t3.y < midY ? k.t3.y + 12 : k.t3.y - 12;
       txt(String(Math.round(k.T)), k.t3.x, ty, "#ffe14d");        // 그 1쿠션으로 보내면 도착하는 3쿠션 수
       const ay = k.c1.y < midY ? k.c1.y + 12 : k.c1.y - 12;
@@ -1810,12 +1940,12 @@
     }
     let box;
     if (m) {
-      ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.strokeStyle = "#ff6b5e";
+      ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,107,94,.5)";
       ctx.beginPath(); ctx.moveTo(m.o.x, m.o.y); ctx.lineTo(m.c1.x, m.c1.y); ctx.stroke(); ctx.setLineDash([]);
       ctx.beginPath(); ctx.moveTo(L.cue.x, L.cue.y); ctx.lineTo(m.c1.x, m.c1.y);
       if (m.inRange) { ctx.lineTo(m.c2.x, m.c2.y); ctx.lineTo(m.t3.x, m.t3.y); }
-      ctx.lineWidth = 4.2; ctx.strokeStyle = "rgba(0,0,0,.45)"; ctx.stroke();
-      ctx.lineWidth = 2.6; ctx.strokeStyle = "#ffe14d"; ctx.stroke();
+      ctx.lineWidth = 4.2; ctx.strokeStyle = "rgba(0,0,0,.22)"; ctx.stroke();
+      ctx.lineWidth = 2.6; ctx.strokeStyle = "rgba(255,225,77,.5)"; ctx.stroke();
       const r1 = function (v) { return Math.round(v); };
       mark(m.o, SYS_COL.S, "수구 " + r1(m.S));
       mark(m.c1, SYS_COL.A, "1C " + r1(m.A));
@@ -1825,7 +1955,7 @@
       }
       box = "수구 " + r1(m.S) + " − 1쿠션 " + r1(m.A) + " = 3쿠션 " + r1(m.T) + (m.inRange ? "" : " (범위 밖)");
     } else box = "1쿠션이 장쿠션이 되도록 조준하세요 (지금은 단쿠션 먼저)";
-    if (f.shot && f.shot.actualPt && !state.shooting) {          // 직전 샷의 실제 3쿠션 도착
+    if (!snapL && f.shot && f.shot.actualPt && !state.shooting) {          // 직전 샷의 실제 3쿠션 도착
       const p = f.shot.actualPt;
       ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke();
       txt("실제 " + f.shot.actual, p.x, p.y < midY ? p.y + 40 : p.y - 40, "#fff");
@@ -1920,13 +2050,13 @@
     ctx.save();
     ctx.lineWidth = 1;
     ctx.setLineDash([6, 5]);
-    ctx.strokeStyle = "rgba(255,90,80,.55)";
+    ctx.strokeStyle = "rgba(255,90,80,.28)";
     for (let i = 1; i < 8; i++) {
       const x = PLAY.x0 + pw * i / 8;
       ctx.beginPath(); ctx.moveTo(x, PLAY.y0); ctx.lineTo(x, PLAY.y1); ctx.stroke();
     }
     ctx.setLineDash([10, 4, 2, 4]);
-    ctx.strokeStyle = "rgba(255,225,77,.55)";
+    ctx.strokeStyle = "rgba(255,225,77,.28)";
     for (let k = 1; k < 4; k++) {
       const y = PLAY.y0 + ph * k / 4;
       ctx.beginPath(); ctx.moveTo(PLAY.x0, y); ctx.lineTo(PLAY.x1, y); ctx.stroke();
@@ -1959,8 +2089,10 @@
     document.getElementById("fhScore").textContent = f.kind === "P"
       ? (f.total ? f.total + "샷 · 평균 오차 ±" + (f.errSum / f.total).toFixed(1) : "") : f.right + " / " + f.total;
   }
-  function drawFhOverlay() {
-    const f = state.fh;
+  // snap: 리플레이용 — 친 순간에 저장해 둔 Five & Half 화면(rec.fhSnap)
+  function drawFhOverlay(snap) {
+    if (snap && snap.kind === "P") { drawFhFree(snap.live); return; }
+    const f = snap ? snap.f : state.fh;
     if (f.kind === "P") { drawFhFree(); return; }
     ctx.save();
     ctx.font = "bold 11px 'Segoe UI', 'Malgun Gothic', sans-serif";
@@ -1978,20 +2110,20 @@
       // 정답 풀이: 수구수 연장선(빨간 점선) + 시스템 경로 수구 → 1쿠션 → 2쿠션 → 3쿠션(노란 실선)
       ctx.setLineDash([6, 4]); ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(f.origin.x, f.origin.y); ctx.lineTo(f.c1.x, f.c1.y);
-      ctx.strokeStyle = "rgba(255,107,94,.9)"; ctx.stroke();
+      ctx.strokeStyle = "rgba(255,107,94,.45)"; ctx.stroke();
       ctx.setLineDash([]);
       const inRange = f.T >= 0 && f.T <= 80;
       const c2 = inRange ? fhSecondCushion(f) : null;
       ctx.beginPath(); ctx.moveTo(f.cue.x, f.cue.y); ctx.lineTo(f.c1.x, f.c1.y);
       if (c2) { ctx.lineTo(c2.x, c2.y); ctx.lineTo(f.tPt.x, f.tPt.y); }   // 3쿠션 수가 범위(0~80) 밖이면 1쿠션까지만
-      ctx.lineWidth = 4.2; ctx.strokeStyle = "rgba(0,0,0,.45)"; ctx.stroke();
-      ctx.lineWidth = 2.6; ctx.strokeStyle = "#ffe14d"; ctx.stroke();
+      ctx.lineWidth = 4.2; ctx.strokeStyle = "rgba(0,0,0,.22)"; ctx.stroke();
+      ctx.lineWidth = 2.6; ctx.strokeStyle = "rgba(255,225,77,.5)"; ctx.stroke();
       if (c2) { ctx.beginPath(); ctx.arc(c2.x, c2.y, 3.5, 0, Math.PI * 2); ctx.fillStyle = "#ffe14d"; ctx.fill(); }
     }
     if (showA) mark(f.c1, SYS_COL.A, "1C " + (f.kind === "A" && !f.answered ? "?" : f.A));
     if (showS) mark(f.origin, SYS_COL.S, "수구 " + f.S);
     if ((f.kind === "A" || f.answered) && f.T >= 0 && f.T <= 80) mark(f.tPt, SYS_COL.T, "3C " + f.T);
-    if (f.kind === "S" && !f.answered) {   // 문제: 수구 쪽에 물음표
+    if (f.kind === "S" && !f.answered && !snap) {   // 문제: 수구 쪽에 물음표
       const cue = shooterBall();
       if (cue && !state.shooting) {
         ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.8)"; ctx.strokeText("수구 ?", cue.x, cue.y - R - 12);
@@ -2216,6 +2348,79 @@
     }
   }
 
+  // ---------- 초크 ----------
+  // n: 초크를 칠한 뒤 친 횟수 (3번 넘게 치면 삑사리 확률) · t0: 칠하는 모습 시작 시각
+  const chalk = { n: 0, t0: 0, DUR: 1100 };
+  function updateChalkBtn() {
+    const warn = chalk.n >= 3;
+    ["chalkBtn", "miniChalk"].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.toggle("warn", warn);
+      el.title = "초크 칠하기 (C) · 칠한 뒤 " + chalk.n + "번 침" + (warn ? " · 삑사리가 날 수 있음" : "");
+    });
+  }
+  function applyChalk() {
+    if (state.shooting || state.strike || state.replay) return;
+    chalk.n = 0; chalk.t0 = performance.now();
+    playSound("chalk", 1);
+    updateChalkBtn();
+    state.message = "초크를 칠했습니다";
+    updateHUD();
+  }
+  // 칠하는 모습: 당구대 큐 팁에 초크가 다가와 비틀며 문지르고 떨어짐 + 파란 가루
+  function drawChalkFx(ox, oy, dx, dy) {
+    const t = (performance.now() - chalk.t0) / chalk.DUR;
+    if (!chalk.t0 || t < 0 || t > 1) return;
+    const side = R * 1.15;
+    const ease = function (u) { return u * u * (3 - 2 * u); };
+    const inK = t < 0.15 ? ease(t / 0.15) : t > 0.85 ? 1 - ease((t - 0.85) / 0.15) : 1;
+    const away = (1 - inK) * R * 2.2;                 // 다가오고 멀어지는 거리
+    const twist = t > 0.15 && t < 0.85 ? Math.sin((t - 0.15) / 0.7 * Math.PI * 6) * 0.45 : 0;
+    const cx = ox + dx * (side * 0.3 + away), cy = oy + dy * (side * 0.3 + away);
+    ctx.save();
+    ctx.globalAlpha *= Math.max(0, Math.min(1, inK * 1.5));
+    // 가루
+    if (t > 0.15) {
+      for (let i = 0; i < 12; i++) {
+        const sd = Math.sin(i * 91.7) * 43758.5, r1 = sd - Math.floor(sd);
+        const life = ((t - 0.15) * 3 + r1) % 1;
+        const ang = Math.atan2(dy, dx) + (r1 - 0.5) * 2.6;
+        const dist = side * 0.4 + life * R * 1.6;
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, 0.9 + r1, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(90,150,255," + (0.6 * (1 - life)).toFixed(3) + ")";
+        ctx.fill();
+      }
+    }
+    ctx.translate(cx, cy);
+    ctx.rotate(Math.atan2(dy, dx) + twist);
+    ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(-side / 2 + 2, -side / 2 + 3, side, side);   // 그림자
+    ctx.fillStyle = "#2457b8"; ctx.fillRect(-side / 2, -side / 2, side, side);                 // 옆면
+    ctx.fillStyle = "#3f7ae0"; ctx.fillRect(-side / 2 + 1.5, -side / 2 + 1.5, side - 3, side - 3);   // 윗면
+    ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 0.8;
+    ctx.strokeRect(-side / 2 + 1.5, -side / 2 + 1.5, side - 3, side - 3);
+    ctx.beginPath(); ctx.arc(-side * 0.18, 0, side * 0.24, 0, Math.PI * 2);                     // 팁이 들어가는 오목한 자리
+    ctx.fillStyle = "#1b3f86"; ctx.fill();
+    ctx.restore();
+  }
+  function chalkPull() {                      // 초크 칠할 자리를 내려고 큐를 뒤로 빼는 거리
+    const t = (performance.now() - chalk.t0) / chalk.DUR;
+    if (!chalk.t0 || t < 0 || t > 1) return 0;
+    const u = t < 0.12 ? t / 0.12 : t > 0.9 ? (1 - t) / 0.1 : 1;
+    return R * 2.8 * u * u * (3 - 2 * u);
+  }
+  // 팁 색: 막 칠하면 파랗고, 칠한 뒤 칠수록 가죽색으로
+  function tipColors() {
+    const f = Math.min(1, chalk.n / 4);
+    const mix = function (a, b) {
+      const pa = [1, 3, 5].map(function (i) { return parseInt(a.substr(i, 2), 16); });
+      const pb = [1, 3, 5].map(function (i) { return parseInt(b.substr(i, 2), 16); });
+      return "rgb(" + pa.map(function (v, i) { return Math.round(v + (pb[i] - v) * f); }).join(",") + ")";
+    };
+    return [mix("#3f78c9", "#a0724c"), mix("#1c3f78", "#5a3a22")];
+  }
+
   // ---------- shot flow ----------
   // 큐 팁 충돌로 수구에 속도·회전을 줌 (shoot 과 예측 경로가 같은 식을 씀)
   function launchBall(cue, dx, dy, v, fr, style) {
@@ -2234,7 +2439,7 @@
     cue.wy = dy * v * 2.5 * h * k + ry * v * 2.5 * s * k * sn * PHYS.masseK;
     cue.S = v * 2.5 * s * k * ct;
   }
-  // ---- 당점·큐 높이를 반영한 수구 예상 경로 (연한 녹색 실선) ----
+  // ---- 당점·큐 높이를 반영한 수구 예상 경로 (연한 녹색 작은 점선) ----
   //   조준 점선(흰색)은 단순 반사 각도, 이 선은 실제 물리로 미리 굴려 본 경로 → 당점을 옮기면 바뀌는 모습이 보임
   //   강도: 당기는 중이면 그 강도, 아니면 직전 샷 강도(처음엔 60%)
   const pred = { key: "", pts: null };
@@ -2276,17 +2481,33 @@
     if (!pts || pts.length < 2) return;
     ctx.save();
     ctx.lineCap = "round"; ctx.lineJoin = "round";
-    ctx.setLineDash([]);
+    ctx.setLineDash([0.1, 4]);                                             // 작은 점선
     ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
     for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-    ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(0,0,0,.3)"; ctx.stroke();
-    ctx.lineWidth = 2; ctx.strokeStyle = "rgba(150,235,150,.85)"; ctx.stroke();
+    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.3)"; ctx.stroke();
+    ctx.lineWidth = 1.8; ctx.strokeStyle = "rgba(150,235,150,.9)"; ctx.stroke();
     ctx.restore();
   }
   // opts.follow: 0(끊어) ~ 1(밀어) 스트로크로 인식한 팔로스루 정도 (없으면 stroke.style)
   function shoot(dx, dy, power, source, opts) {
     const cue = shooterBall();
     if (!cue) return;
+    // 초크: 칠한 뒤 3번 넘게 치면 무작위로 삑사리 (당점이 가장자리일수록, 오래 안 칠할수록 잘 남)
+    let miscue = false;
+    if (!state.fh) {
+      if (chalk.n >= 3) {
+        const off = Math.hypot(state.spin.x, state.spin.y);
+        const pr = Math.min(0.6, (0.15 + 0.07 * (chalk.n - 3)) * (0.5 + off));
+        miscue = Math.random() < pr;
+      }
+      chalk.n += 1;
+      updateChalkBtn();
+    }
+    if (miscue) {                              // 팁이 미끄러짐: 공이 맞는 강도는 그대로, 방향이 틀어지고 회전이 거의 안 걸림
+      const a = Math.atan2(dy, dx) + (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 7) * Math.PI / 180;
+      dx = Math.cos(a); dy = Math.sin(a);
+      state.spin = { x: state.spin.x * 0.3 + (Math.random() - 0.5) * 0.3, y: state.spin.y * 0.3 };
+    }
     // 큐 팁 충돌: 당점 오프셋(최대 공 반지름의 0.5 = 3팁)에 따라
     //   상하 회전 R·ω = 2.5·V·(h/R), 좌우 회전 R·ω = 2.5·V·(s/R)
     //   (h/R = 0.4 지점이 자연 구름, 중앙 = 스턴/미끄럼)
@@ -2312,6 +2533,7 @@
     launchBall(cue, dx, dy, v, fr, style);
     state.lastPower = power;
     playSound("cue", power, cue.x);
+    if (miscue) { playSound("miscue", 1, cue.x); addPopup(cue, "삑사리!", "#ff6b5e"); }
     const objs = objectBallsFor(cue);
     state.shot = {
       cue: cue,
@@ -2342,8 +2564,12 @@
       snd: [{ frame: 0, type: "cue", k: power, x: cue.x }]          // 큐 타격음은 녹화 시작 전에 나므로 직접 기록
     };
     recFrame();
+    if (state.fh) {                            // 파이브앤하프: 리플레이 때도 친 순간의 선을 보여 주도록 저장
+      state.rec.fhSnap = state.fh.kind === "P" ? { kind: "P", live: fhLive() }
+        : { kind: state.fh.kind, f: Object.assign({}, state.fh, { shot: null, answered: true }) };   // 리플레이에선 풀이 선까지
+    }
     if (state.fh && state.fh.kind === "P") {   // 파이브앤하프 자유 연습: 친 순간의 계산값·자리·조준 기억
-      const f = state.fh, L = fhLive();
+      const f = state.fh, L = state.rec.fhSnap.live;
       f.cue = { x: cue.x, y: cue.y }; f.aim = { x: dx, y: dy };
       f.T = L && L.main && L.main.inRange ? Math.round(L.main.T) : null;
     }
@@ -2352,7 +2578,8 @@
         balls: state.balls.map(function (b) { return { id: b.id, x: b.x, y: b.y }; }) };
     }
     state.shooting = true;
-    state.message = "";
+    state.message = miscue ? "삑사리! 초크를 칠하세요 (◼ 초크 · C)" : "";
+    if (miscue && state.shot) state.shot.miscue = true;
     updateHUD();
   }
 
@@ -2631,6 +2858,9 @@
     // 한 번만 재생: 끝난 뒤 궤적·각도를 1.5초 보여 주고 자동으로 닫음
     if (rp.done && performance.now() - rp.doneAt > 1500) { closeReplay(true); return; }
     const ci = rec.balls.findIndex(function (b) { return b.id === rec.cueId; });
+    if (state.fh && rec.fhSnap) {              // Five & Half: 친 순간의 계산선을 궤적 아래에 깔아 비교
+      ctx.save(); ctx.globalAlpha = 0.75; drawFhOverlay(rec.fhSnap); ctx.restore();
+    }
     ctx.save();
     ctx.lineCap = "round"; ctx.lineJoin = "round";
     // 시작 위치(희미한 원)
@@ -2767,7 +2997,9 @@
   function readAim() {
     const cue = shooterBall();
     if (!cue) return null;
-    const back = tstroke.active ? tstroke.back / PULL_MAX : stroke.active ? stroke.power * PULL_FULL / PULL_MAX : 0;
+    // 오른쪽 패널로 당길 때도 당구대 큐가 패널과 같은 비율로(100% 넘게 당긴 만큼까지) 뒤로 감
+    const panelBack = sk.active && sk.src === "panel" ? Math.max(0, sk.back) / sk.full * PULL_FULL : stroke.power * PULL_FULL;
+    const back = tstroke.active ? tstroke.back / PULL_MAX : stroke.active ? Math.min(PULL_MAX, panelBack) / PULL_MAX : 0;
     // 임팩트 직후(끊어/밀어 판정 중): 큐 팁이 공에 닿아 있는 모습
     const contact = sk.active && sk.phase === "follow";
     return { cue: cue, dx: aimDir.x, dy: aimDir.y, power: back, gap: contact ? R : null };
@@ -2858,7 +3090,7 @@
       tctx.fillStyle = "rgba(255,255,255,.85)";
       tctx.font = "bold 12px 'Segoe UI', 'Malgun Gothic', sans-serif";
       tctx.textAlign = "center"; tctx.textBaseline = "middle";
-      tctx.fillText("빗나감", cx, 10);
+      // (두께 글씨는 표시하지 않음)
     }
     // 겹친 폭 표시
     if (info.f > 0) {
@@ -2899,6 +3131,8 @@
     ctx.closePath();
   }
 
+  // 포인트 숫자: '포인트 숫자' 버튼을 켰거나, 연습(연습 과정 · 혼자 연습) 중이면 항상 표시
+  function pointsOn() { return state.showPoints || !!state.practice || !!state.solo; }
   function drawTable() {
     if (state.skin === "wood") drawTableWood();
     else drawTableBlue();
@@ -2909,7 +3143,7 @@
       else drawRailNumbers(f.fx, f.fy);
       return;
     }
-    if (state.showPoints) {
+    if (pointsOn()) {
       // 3구·4구 공통: 레일 위 숫자 + 조준 각도별 실시간 계산
       drawRailNumbers(state.sys ? state.sys.flipX : false, state.sys ? state.sys.flipY : false);
     }
@@ -3122,9 +3356,9 @@
     roundRect(0, 0, TW, TH, 9);
     ctx.fill();
 
-    // 쿠션 경계 (약간 어두운 띠)
-    ctx.fillStyle = "#1d4fbf";
-    ctx.fillRect(PLAY.x0 - 5, PLAY.y0 - 5, pw + 10, ph + 10);
+    // 쿠션 (천보다 확실히 어두운 파란 띠) — 원목 스킨처럼 공이 닿는 경계(PLAY)가 바로 보이게
+    ctx.fillStyle = "#1a3f94";
+    ctx.fillRect(PLAY.x0 - 9, PLAY.y0 - 9, pw + 18, ph + 18);
 
     // 천 (파란색)
     const fg = ctx.createRadialGradient(TW / 2, TH / 2, 40, TW / 2, TH / 2, TW * 0.6);
@@ -3133,10 +3367,21 @@
     ctx.fillStyle = fg;
     ctx.fillRect(PLAY.x0, PLAY.y0, pw, ph);
 
-    // 안쪽 가는 선
-    ctx.strokeStyle = "rgba(200,220,255,.55)";
+    // 쿠션 코(공이 닿는 선) 안쪽 그림자 — 예전 '안쪽 가는 선'은 천 안쪽 6.5px 에 있어
+    //   공이 쿠션에 붙으면 그 선을 넘어 천 속으로 들어간 것처럼 보였음
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(PLAY.x0, PLAY.y0, pw, ph);
+    ctx.clip();
+    ctx.shadowColor = "rgba(0,0,0,.4)";
+    ctx.shadowBlur = 7;
+    ctx.strokeStyle = "rgba(0,0,0,.5)";
+    ctx.lineWidth = 6;
+    ctx.strokeRect(PLAY.x0 - 3, PLAY.y0 - 3, pw + 6, ph + 6);
+    ctx.restore();
+    ctx.strokeStyle = "rgba(200,220,255,.45)";   // 쿠션 코 하이라이트 (경계에 정확히)
     ctx.lineWidth = 1;
-    ctx.strokeRect(PLAY.x0 + 6.5, PLAY.y0 + 6.5, pw - 13, ph - 13);
+    ctx.strokeRect(PLAY.x0 - 0.5, PLAY.y0 - 0.5, pw + 1, ph + 1);
 
     // 다이아몬드(흰 점): 장쿠션 8등분, 단쿠션 4등분, 모서리 포함
     ctx.fillStyle = "rgba(255,255,255,.92)";
@@ -3310,10 +3555,10 @@
     const mm = SCALE;
     // 당점(좌우)에 맞춰 큐 축을 옆으로 이동 → 실제처럼 공의 어느 쪽을 겨누는지 보임
     const side = a.side != null ? a.side : state.spin.x * R * SPIN_LIMIT;
-    const gap = a.gap != null ? a.gap : R + 4 + a.power * PULL_MAX;   // 백스윙 거리 (음수 = 공 위치를 지나 앞으로)
+    const gap = a.gap != null ? a.gap : R + 4 + a.power * PULL_MAX + chalkPull();   // 초크 칠하는 동안은 큐를 조금 뒤로 뺌   // 백스윙 거리 (음수 = 공 위치를 지나 앞으로)
     const ox = cue.x + nx * side - dx * gap, oy = cue.y + ny * side - dy * gap;  // 팁 끝
 
-    const L = 1420 * mm * Math.max(0.3, Math.cos((state.elev || 0) * Math.PI / 180));   // 큐를 세우면 위에서 볼 때 짧아 보임
+    const L = 1420 * mm;                           // 큐 높이(맛세이)와 상관없이 항상 실제 길이로
     // 축 위치 s(팁에서 거리, px) → 지름(px)
     function dia(s) {
       const t = s / L;
@@ -3396,9 +3641,11 @@
     band(S.sleeveEnd, S.end, "#111");
     // 페럴 (흰색)
     band(S.tip, fer, cyl(fer, "#ffffff", "#c9ccd0"));
-    // 팁 (가죽 + 파란 초크)
-    band(0, S.tip, cyl(S.tip, "#3f78c9", "#1c3f78"));
+    // 팁 (가죽 + 파란 초크) — 초크를 칠한 뒤 칠수록 색이 바램
+    const tc = tipColors();
+    band(0, S.tip, cyl(S.tip, tc[0], tc[1]));
     ctx.restore();
+    if (a.gap == null && chalk.t0) drawChalkFx(ox, oy, dx, dy);
   }
 
   // 화면에 보이는 크기에 맞춰 캔버스 해상도를 매 프레임 맞춤 (창 크기·전체 화면·브라우저 확대 변경 시 흐림 방지)
@@ -3419,7 +3666,7 @@
     if (miniReplayEl.textContent !== (rpOn ? "✕" : "▶")) miniReplayEl.textContent = rpOn ? "✕" : "▶";
     miniReplayEl.classList.toggle("on", rpOn);
     ctx.clearRect(0, 0, TW, TH);
-    state.sys = (state.showPoints && !state.fh && !state.shooting && !state.replay && allStopped())
+    state.sys = (pointsOn() && !state.fh && !state.shooting && !state.replay && allStopped())
       ? calcSystem() : null;
     drawTable();
     if (state.replay) { drawReplay(); return; }
@@ -3468,6 +3715,7 @@
     pw.style.width = pct + "%";
     document.getElementById("powerPct").textContent = pct + "%";
     strokeTrack.style.setProperty("--rest", (1 - stroke.power).toFixed(3));
+    sizePanelCue();
     strokeCue.style.transform = "translateY(" + panelCueOffset() + "px)";
     paintPanelCue();
 
@@ -3713,13 +3961,19 @@
     const b = ballAt(p.x, p.y);
     const onBall = b && Math.hypot(b.x - p.x, b.y - p.y) <= R;
     const onStick = !onBall && canStroke() && onCueStick(p.x, p.y, touchCueTol(e));
-    const onLine = !onStick && !b && canStroke() && onAimLine(p.x, p.y, touchCueTol(e));
-    if (onStick || onLine) {
+    const onLine = !onStick && (!b || b === shooterBall()) && canStroke() && onAimLine(p.x, p.y, touchCueTol(e));
+    const nearCue = !onStick && !onLine && !onBall && canStroke() && nearCueBall(p.x, p.y, e);
+    if (onStick || onLine || nearCue) {
       // 테이블 위 큐 잡기 → 뒤로 당겼다 밀기
       // 처음 움직임이 큐 축과 나란하면 당겼다 밀기, 옆으로면 큐를 돌려 각도 조정
       tstroke.active = true; tstroke.sx = p.x; tstroke.sy = p.y; tstroke.mode = null;
       tstroke.touch = e.pointerType === "touch" || e.pointerType === "pen";
       tstroke.front = onLine;                   // 점선을 잡음: 돌릴 때 점선 끝이 손가락을 따라옴
+      tstroke.nearCue = nearCue;
+      if (nearCue) {                            // 수구 뒤쪽(±45°)이면 큐처럼 당기기/돌리기, 옆·앞이면 돌리기만
+        const cb = shooterBall(), d = Math.hypot(p.x - cb.x, p.y - cb.y);
+        tstroke.nearSide = -((p.x - cb.x) * aimDir.x + (p.y - cb.y) * aimDir.y) / d < 0.7;
+      } else tstroke.nearSide = false;                // 수구 주위를 잡음: 움직이지 않고 떼면 수구를 탭한 것처럼 당점 팝업
       tstroke.lx = undefined; tstroke.ly = undefined;
       tstroke.aim0 = Math.atan2(aimDir.y, aimDir.x);
       tstroke.back = 0; tstroke.maxBack = 0; tstroke.power = 0;
@@ -3730,8 +3984,7 @@
       place.sx = p.x; place.sy = p.y; place.moved = false;
       cvs.classList.add("grabbing");
     } else {
-      drag.active = true;
-      setAimFromPointer();
+      return;                                   // 빈 곳: 방향은 큐(뒷대 · 조준 점선)를 움직였을 때만 바뀜
     }
     if (cvs.setPointerCapture) { try { cvs.setPointerCapture(e.pointerId); } catch (err) {} }
     e.preventDefault();
@@ -3759,7 +4012,7 @@
     const hb = ballAt(p.x, p.y);
     const overBall = !state.shooting && !!hb && Math.hypot(hb.x - p.x, hb.y - p.y) <= R;
     cvs.classList.toggle("overball", overBall);
-    cvs.classList.toggle("overcue", !overBall && canStroke() && (onCueStick(p.x, p.y) || (!hb && onAimLine(p.x, p.y))));
+    cvs.classList.toggle("overcue", !overBall && canStroke() && (onCueStick(p.x, p.y) || (!hb && onAimLine(p.x, p.y)) || nearCueBall(p.x, p.y, e)));
   });
 
   // ---------- 테이블 위 큐: 뒤로 당겼다 밀기 ----------
@@ -3770,8 +4023,9 @@
     const rx = x - cue.x, ry = y - cue.y;
     const behind = -(rx * aimDir.x + ry * aimDir.y);          // 공 뒤쪽 거리
     const perp = Math.abs(rx * -aimDir.y + ry * aimDir.x);    // 큐 축에서 벗어난 거리
-    const tol = Math.max(R * 1.4, 12, touchTol || 0);
-    return behind > R * (touchTol ? 1.6 : 1.1) && behind < R + 4 + 1420 * SCALE && perp < tol;
+    // 큐에서 조금 벗어난 곳을 잡아도 잡히도록: 마우스 화면 14px · 손가락 32px (최소 공 1.8개 폭)
+    const tol = Math.max(R * 1.8, screenToLogical(14), touchTol || 0);
+    return behind > R * 1.3 && behind < R + 4 + 1420 * SCALE + tol && perp < tol;
   }
   // 조준 점선(수구 앞 첫 구간) 근처인지: 점선을 눌러도 큐를 잡은 것처럼 당기기/돌리기
   //   허용 폭: 마우스 화면 10px · 손가락 22px
@@ -3784,8 +4038,16 @@
     const rx = x - cue.x, ry = y - cue.y;
     const ahead = rx * aimDir.x + ry * aimDir.y;
     const perp = Math.abs(rx * -aimDir.y + ry * aimDir.x);
-    const tol = Math.max(touchTol || 0, screenToLogical(10));
+    const tol = Math.max(touchTol || 0, screenToLogical(14));
     return ahead > R * 1.6 && ahead < len + R && perp < tol;
+  }
+  // 수구 주위(공 바깥쪽 고리): 마우스 화면 12px · 손가락 26px (최소 공 반지름의 0.8배)
+  function nearCueBall(x, y, e) {
+    const cue = shooterBall();
+    if (!cue) return false;
+    const touch = e && (e.pointerType === "touch" || e.pointerType === "pen");
+    const d = Math.hypot(x - cue.x, y - cue.y);
+    return d > R && d < R + Math.max(R * 0.8, screenToLogical(touch ? 26 : 12));
   }
   // 화면 px → 논리 좌표 px (당구대가 작게 보일수록 큰 값)
   function screenToLogical(n) {
@@ -3796,10 +4058,8 @@
   function touchCueTol(e) {
     if (!e || (e.pointerType !== "touch" && e.pointerType !== "pen")) return 0;
     const r = cvs.getBoundingClientRect();
-    return r.width ? 22 * TW / r.width : 0;
+    return r.width ? 32 * TW / r.width : 0;
   }
-  // 큐 회전 감도: 큐 축과 수직으로 움직인 거리 1px당 회전 각도 (잡은 위치와 무관, Shift: 더 정밀)
-  const ROT_DEG_PX = 0.08, ROT_DEG_PX_FINE = 0.015;   // 화면 1px당 각도 (가속 계수 0.35~1.6 을 곱함)
   function aimDegText() {
     let d = Math.atan2(-aimDir.y, aimDir.x) * 180 / Math.PI;   // 화면 기준: 오른쪽 0°, 위쪽 +
     if (d < 0) d += 360;
@@ -3836,7 +4096,7 @@
       //   (실제로 큐(약 500g)가 공(약 210g)을 치면 공은 큐보다 1.3~1.5배 빠르게 출발)
       //   위치 s(k) = d·(α·k + (1−α)·k²): 처음부터 조금 움직이며 가속, 마지막 속도 = (2−α)·d/dur
       const vImp = Math.max(0.12, PHYS.maxV * power / 1000 / CUE_BALL_RATIO);
-      const dur = Math.round(Math.max(45, Math.min(300, (2 - STRIKE_A) * (g0 - R) / vImp)));
+      const dur = Math.round(Math.max(30, Math.min(STRIKE_MAX_MS, (2 - STRIKE_A) * (g0 - R) / vImp)));
       const cue = shooterBall();
       state.strike = { src: src, t0: performance.now(), dur: dur, g0: g0, p0: p0, power: power,
                        cue: { x: cue.x, y: cue.y }, dx: aimDir.x, dy: aimDir.y, side: state.spin.x * R * SPIN_LIMIT };
@@ -3850,7 +4110,8 @@
     updateStrokeUI();
   }
   const CUE_BALL_RATIO = 1.4;   // 공 출발 속도 / 큐 임팩트 속도
-  const STRIKE_A = 0.3;         // 놓은 큐의 처음 속도 비율 (0 = 정지에서 출발, 1 = 등속)
+  const STRIKE_A = 0.3;
+  const STRIKE_MAX_MS = 120;    // 놓은 큐가 공에 닿기까지 최대 시간 (예전처럼 놓자마자 거의 바로 맞도록)         // 놓은 큐의 처음 속도 비율 (0 = 정지에서 출발, 1 = 등속)
   function strikeS(k) { return STRIKE_A * k + (1 - STRIKE_A) * k * k; }
   function cancelStrike() {
     if (state.strike) { clearTimeout(state.strike.timer); state.strike = null; }
@@ -3907,35 +4168,40 @@
       const mx = p.x - tstroke.sx, my = p.y - tstroke.sy;
       const dist = Math.hypot(mx, my), px = screenToLogical(tstroke.touch ? 14 : 8);
       if (dist < px) return;
-      const along = Math.abs(mx * aimDir.x + my * aimDir.y);
-      const perp = Math.abs(mx * -aimDir.y + my * aimDir.x);
-      const ang = Math.atan2(perp, along) * 180 / Math.PI;      // 0° = 큐 축 방향, 90° = 옆으로
-      if (ang > 35 && ang < 55 && dist < px * 2.5) return;
-      tstroke.mode = ang >= 45 ? "rotate" : "stroke";
-      if (tstroke.mode === "rotate") {
-        tstroke.sx = p.x; tstroke.sy = p.y; tstroke.aim0 = Math.atan2(aimDir.y, aimDir.x);
-        tstroke.lx = p.x; tstroke.ly = p.y; tstroke.lt = now;
+      if (tstroke.nearSide) {                   // 수구 옆·앞을 잡음: 수구 둘레로 끄는 대로 돌림
+        tstroke.mode = "rotate";
+        tstroke.lx = tstroke.sx; tstroke.ly = tstroke.sy; tstroke.lt = now;
+      } else {
+        const along = Math.abs(mx * aimDir.x + my * aimDir.y);
+        const perp = Math.abs(mx * -aimDir.y + my * aimDir.x);
+        const ang = Math.atan2(perp, along) * 180 / Math.PI;      // 0° = 큐 축 방향, 90° = 옆으로
+        if (ang > 35 && ang < 55 && dist < px * 2.5) return;
+        tstroke.mode = ang >= 45 ? "rotate" : "stroke";
+        if (tstroke.mode === "rotate") {
+          tstroke.sx = p.x; tstroke.sy = p.y; tstroke.aim0 = Math.atan2(aimDir.y, aimDir.x);
+          tstroke.lx = p.x; tstroke.ly = p.y; tstroke.lt = now;
+        }
       }
     }
     if (tstroke.mode === "rotate") {
       // 큐볼 중심을 축으로 회전: 잡은 지점의 각도 변화만큼 조준 회전 (튀지 않게)
       const cue = shooterBall();
       if (!cue) return;
-      // 직전 위치에서 큐 축과 수직으로 움직인 만큼만 회전 (큐 손잡이가 포인터를 따라가는 방향)
-      const k = e && e.shiftKey ? ROT_DEG_PX_FINE : ROT_DEG_PX;
+      // 잡은 곳(뒷대 또는 점선)이 수구를 중심으로 포인터를 따라 돎: 포인터가 수구 둘레로 돈 각도만큼 회전
+      //   빠르게 움직이면 그대로 따라가 큰 방향 전환도 한 번에, 천천히 움직이면 30%까지 줄여 정밀하게 (Shift: 10%)
       const lx = tstroke.lx === undefined ? tstroke.sx : tstroke.lx, ly = tstroke.ly === undefined ? tstroke.sy : tstroke.ly;
-      const dperp = (p.x - lx) * -aimDir.y + (p.y - ly) * aimDir.x;
-      tstroke.lx = p.x; tstroke.ly = p.y;
-      // 감도는 화면 px 기준 (휴대폰처럼 당구대가 작아도 같은 손 움직임 = 같은 각도)
-      // + 천천히 움직이면 더 정밀, 빠르게 휙 움직이면 크게 (마우스 가속처럼)
-      const dScr = dperp / screenToLogical(1);
+      if (Math.hypot(p.x - cue.x, p.y - cue.y) < R * 0.7) return;   // 수구 바로 위를 지날 땐 각도가 튀므로 건너뜀
+      let dA = Math.atan2(p.y - cue.y, p.x - cue.x) - Math.atan2(ly - cue.y, lx - cue.x);
+      if (dA > Math.PI) dA -= Math.PI * 2; else if (dA < -Math.PI) dA += Math.PI * 2;
+      const dScr = Math.hypot(p.x - lx, p.y - ly) / screenToLogical(1);
       const dt = Math.max(1, now - (tstroke.lt || now - 16));
-      tstroke.lt = now;
-      const accel = Math.min(1.6, Math.max(0.35, 0.35 + Math.abs(dScr) / dt));
-      const a = Math.atan2(aimDir.y, aimDir.x) - (tstroke.front ? -1 : 1) * dScr * accel * k * Math.PI / 180;
+      tstroke.lx = p.x; tstroke.ly = p.y; tstroke.lt = now;
+      const fine = !!(e && e.shiftKey);
+      const gain = fine ? 0.1 : Math.min(1, 0.3 + 0.7 * (dScr / dt));   // 화면 1px/ms 이상이면 1:1
+      const a = Math.atan2(aimDir.y, aimDir.x) + dA * gain;
       aimDir.x = Math.cos(a); aimDir.y = Math.sin(a);
       document.getElementById("msg").textContent = "조준 " + aimDegText() +
-        (k === ROT_DEG_PX_FINE ? " · 초정밀(Shift)" : " · Shift를 누르면 더 정밀") + " · ←/→ 0.1°";
+        (fine ? " · 초정밀(Shift)" : " · 천천히 끌면 정밀 · Shift 더 정밀") + " · ←/→ 0.1°";
       return;
     }
     // 큐 축 방향 성분만 사용: 뒤로(+) 당김, 앞(−) = 팔로스루
@@ -3958,6 +4224,18 @@
   // 오른쪽 패널 큐: 테이블 큐와 같은 실물 디자인을 세로로 (위 = 팁)
   const pcCvs = document.getElementById("strokeCueCvs");
   const pcCtx = pcCvs.getContext("2d");
+  // 오른쪽 큐를 당구대 큐와 같은 축척으로: 굵기(버트 30mm)와 길이(1420mm)를 지금 당구대가 보이는 크기에 맞춤
+  //   → 같은 거리를 당기면 두 큐가 같은 크기로 같은 만큼 움직여 보임
+  function sizePanelCue() {
+    const r = cvs.getBoundingClientRect();
+    if (!r.width) return;
+    const k = r.width / TW;
+    const W = Math.max(6, Math.round(30 * SCALE * 1.15 * k + 2));
+    const H = Math.round(1420 * SCALE * k);
+    const ws = W + "px", hs = H + "px";
+    if (strokeCue.style.width !== ws) { strokeCue.style.width = ws; strokeCue.style.marginLeft = (-W / 2) + "px"; }
+    if (strokeCue.style.height !== hs) strokeCue.style.height = hs;
+  }
   function paintPanelCue() {
     const W = strokeCue.clientWidth || 22, H = strokeCue.clientHeight || 300;
     // 실제 보이는 크기 × 현재 화면 배율 (확대·전체 화면에서도 선명)
@@ -4021,7 +4299,7 @@
   function panelCueOffset() {
     const h = strokeTrack.clientHeight || 200, FWD = Math.min(h * 0.35, 64);   // 앞으로는 강도(%) 위까지만
     if (sk.active) {                              // 패널이든 당구대 큐든: 당긴 비율만큼 같이 움직임
-      return Math.max(-FWD, Math.min(h, sk.back / sk.full * h));
+      return Math.max(-FWD, Math.min(h, Math.min(PULL_MAX / PULL_FULL, sk.back / sk.full) * tableCuePullPx()));
     }
     if (state.strike) {
       const st = state.strike, k = Math.min(1, (performance.now() - st.t0) / st.dur);
@@ -4037,9 +4315,15 @@
       const back = t <= fx.dur + HOLD ? 0 : (t - fx.dur - HOLD) / BACK;
       return (start + (far - start) * ease) * (1 - back * back);
     }
-    return stroke.power * h;
+    return Math.min(h, stroke.power * tableCuePullPx());
   }
-  function panelFull() { return Math.max(60, (strokeTrack.clientHeight || 200) * 0.7); }
+  // 당구대 큐를 100% 당겼을 때 화면에서 움직이는 거리(px) — 오른쪽 큐도 같은 거리로 당겨지게
+  function tableCuePullPx() {
+    const r = cvs.getBoundingClientRect();
+    return Math.max(40, r.width ? PULL_FULL * r.width / TW : 100);
+  }
+  // 오른쪽 패널에서 100% 가 되는 손가락 거리 = 당구대 큐 100% 거리 (큐가 손가락을 그대로 따라감)
+  function panelFull() { return Math.min((strokeTrack.clientHeight || 200) * 0.9, tableCuePullPx()); }
   strokeTrack.addEventListener("pointerdown", function (e) {
     if (!canStroke()) return;
     resetStroke();
@@ -4051,7 +4335,8 @@
   });
   strokeTrack.addEventListener("pointermove", function (e) {
     if (!stroke.active && !(sk.active && sk.src === "panel")) return;
-    const back = e.clientY - stroke.startY;
+    // 당구대 큐가 뒤로 갈 수 있는 만큼(PULL_MAX)만 당겨짐 → 오른쪽 큐도 그 이상 내려가지 않음
+    const back = Math.min(e.clientY - stroke.startY, panelFull() * PULL_MAX / PULL_FULL);
     stroke.power = Math.max(0, Math.min(1, back / panelFull()));     // 패널 큐 위치 (시각)
     skMove(back);
     e.preventDefault();
@@ -4076,6 +4361,10 @@
 
   function releaseShot() {
     if (tstroke.active || (sk.active && sk.src === "table")) {   // 당긴 채로 놓으면 밀어치기, 아니면 취소
+      if (tstroke.active && !tstroke.mode && tstroke.nearCue) {      // 수구 주위를 탭 → 수구를 탭한 것과 같음
+        const cue = shooterBall(), r = cvs.getBoundingClientRect(), k = r.width / TW;
+        if (cue) openSpinPopSticky(r.left + cue.x * k, r.top + cue.y * k - SPIN_BIG / 2 - R * k - 12);
+      }
       if (sk.active && sk.src === "table") skRelease();
       tstroke.active = false; cvs.classList.remove("grabbing");
       return;
@@ -4084,10 +4373,11 @@
       const b = place.ball;
       place.ball = null;
       cvs.classList.remove("grabbing");
-      if (!place.moved) {                       // 클릭만 → 그 공 방향으로 조준
-        pointer.x = b.x; pointer.y = b.y;
-        setAimFromPointer();
-      } else onBallMoved(b);
+      if (place.moved) onBallMoved(b);
+      else if (b === shooterBall() && canStroke()) {   // 수구를 탭 → 당점 설정 팝업 (공 위쪽에)
+        const r = cvs.getBoundingClientRect(), k = r.width / TW;
+        openSpinPopSticky(r.left + b.x * k, r.top + b.y * k - SPIN_BIG / 2 - R * k - 12);
+      }                                          // 다른 공을 탭하면 아무 일 없음 (방향은 큐로만)
       return;
     }
     if (!drag.active) return;
@@ -4355,6 +4645,8 @@
   document.addEventListener("webkitfullscreenchange", onFsChange);
   document.addEventListener("keydown", function (e) {
     if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.altKey && !e.metaKey) toggleFullscreen();
+    if ((e.key === "c" || e.key === "C") && !e.ctrlKey && !e.altKey && !e.metaKey &&
+        !(e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT"))) applyChalk();
     if ((e.key === "h" || e.key === "H") && !e.ctrlKey && !e.altKey && !e.metaKey &&
         !(e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT"))) {
       setToolbarCollapsed(!document.body.classList.contains("tbcollapsed"));
@@ -4481,6 +4773,8 @@
   document.getElementById("miniReplay").addEventListener("click", function () { document.getElementById("replayBtn").click(); });
   document.getElementById("miniMenu").addEventListener("click", function () { document.getElementById("menuBtn").click(); });
   document.getElementById("miniRestart").addEventListener("click", function () { document.getElementById("restart").click(); });
+  document.getElementById("chalkBtn").addEventListener("click", applyChalk);
+  document.getElementById("miniChalk").addEventListener("click", applyChalk);
   document.getElementById("miniFs").addEventListener("click", function () { document.getElementById("fullscreen").click(); });
   document.getElementById("tbToggle").addEventListener("click", function () {
     setToolbarCollapsed(!document.body.classList.contains("tbcollapsed"));
