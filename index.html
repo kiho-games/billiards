@@ -1678,7 +1678,7 @@
       const travel = (style === "follow" ? R * (2.2 + 3.2 * (f - 0.5) * 2) : R * (0.5 + 0.8 * f * 2)) *
                      (0.75 + 0.5 * Math.min(1, power));
       state.cueFx = { cue: { x: cue.x, y: cue.y }, dx: dx, dy: dy, side: state.spin.x * R * 0.6,
-                      t0: performance.now(), travel: travel, dur: style === "follow" ? 200 : 110 };
+                      t0: performance.now(), travel: travel, dur: style === "follow" ? 450 : 240 };   // 전진 시간(ms): 천천히 나가도록
     }
     let h = state.spin.y * 0.5, s = state.spin.x * 0.5;
     // 밀어치기: 큐가 공을 오래 밀어 회전 전달↑ / 끊어치기: 짧은 임팩트로 회전 전달↓
@@ -2645,9 +2645,9 @@
   function drawCueFx() {
     const fx = state.cueFx;
     if (!fx) return;
-    const t = performance.now() - fx.t0, HOLD = 160, FADE = 240;
+    const t = performance.now() - fx.t0, HOLD = 220, FADE = 320;
     if (t > fx.dur + HOLD + FADE) { state.cueFx = null; return; }
-    const k = Math.min(1, t / fx.dur), ease = 1 - Math.pow(1 - k, 3);
+    const k = Math.min(1, t / fx.dur), ease = 1 - Math.pow(1 - k, 2);   // 완만한 감속
     const alpha = t <= fx.dur + HOLD ? 1 : 1 - (t - fx.dur - HOLD) / FADE;
     ctx.save();
     ctx.globalAlpha = Math.max(0, alpha);
