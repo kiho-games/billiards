@@ -540,7 +540,7 @@
     <div class="menusec">
       <div class="menutitle">Five &amp; Half System <small>수구수 − 1쿠션수 = 3쿠션수</small></div>
       <div class="menurow">
-        <button class="big" data-fh="S">수구수 맞히기<small>1쿠션 조준점이 주어지면 수구(큐볼) 수 읽기</small></button>
+        <button class="big" data-fh="S">Cue Ball Number Quiz<small>수구수 맞히기 · 1쿠션 조준점이 주어지면 수구(큐볼) 수 읽기</small></button>
         <button class="big" data-fh="P">Five &amp; Half System<small>자유 조준 · 모든 계산선과 값 표시 · 쳐서 확인</small></button>
       </div>
     </div>
@@ -1890,7 +1890,7 @@
     if (!f) return;
     if (TH) document.body.style.setProperty("--fhtop", ((PLAY.y0 + 6) / TH * 100).toFixed(2) + "%");
     document.getElementById("fhQ").innerHTML = f.kind === "P" ? "<b>자유 연습</b> · 조준을 돌려 보세요"
-      : f.kind === "S" ? "<b>수구수</b>는?" : "<b>1쿠션</b>은? <small>(3쿠션 " + f.T + ")</small>";
+      : f.kind === "S" ? "<b>Cue Ball Number</b> (수구수)?" : "<b>1쿠션</b>은? <small>(3쿠션 " + f.T + ")</small>";
     document.getElementById("fhNext").textContent = f.kind === "P" ? "새 배치 ▶" : "다음 문제 ▶";
     const box = document.getElementById("fhChoices");
     box.innerHTML = "";
@@ -2166,6 +2166,71 @@
   }
 
   // ---------- shot flow ----------
+  // 큐 팁 충돌로 수구에 속도·회전을 줌 (shoot 과 예측 경로가 같은 식을 씀)
+  function launchBall(cue, dx, dy, v, fr, style) {
+    const h = state.spin.y * 0.5, s = state.spin.x * 0.5;
+    // 밀어치기: 큐가 공을 오래 밀어 회전 전달↑ / 끊어치기: 짧은 임팩트로 회전 전달↓
+    const k = (fr === null ? (style === "follow" ? 1.15 : 0.8) : 0.8 + 0.35 * fr) * PHYS.spinK;
+    // 맛세이(큐를 세워 치기): 큐 높이 θ
+    //   수평 속도 = V·cosθ, 좌우 당점 → 수직축 회전 S = 2.5·V·s·cosθ
+    //   + 진행 방향 축 회전(옆으로 구르려는 회전) = 2.5·V·s·sinθ → 천 마찰로 공이 당점 쪽으로 휘어짐
+    const th = (state.elev || 0) * Math.PI / 180;
+    const ct = Math.cos(th), sn = Math.sin(th);
+    const rx = -dy, ry = dx;                       // 진행 방향의 오른쪽
+    cue.vx = dx * v * ct;
+    cue.vy = dy * v * ct;
+    cue.wx = dx * v * 2.5 * h * k + rx * v * 2.5 * s * k * sn * PHYS.masseK;
+    cue.wy = dy * v * 2.5 * h * k + ry * v * 2.5 * s * k * sn * PHYS.masseK;
+    cue.S = v * 2.5 * s * k * ct;
+  }
+  // ---- 당점·큐 높이를 반영한 수구 예상 경로 (점선) ----
+  //   조준 점선(흰색)은 단순 반사 각도, 이 점선은 실제 물리로 미리 굴려 본 경로 → 당점을 옮기면 바뀌는 모습이 보임
+  //   강도: 당기는 중이면 그 강도, 아니면 직전 샷 강도(처음엔 60%)
+  const pred = { key: "", pts: null };
+  function predictPath(cue, dx, dy) {
+    const power = sk.active && sk.power > 0.05 ? sk.power : (state.lastPower || 0.6);
+    const key = [cue.id, cue.x.toFixed(1), cue.y.toFixed(1), dx.toFixed(4), dy.toFixed(4), state.spin.x.toFixed(3), state.spin.y.toFixed(3),
+                 state.elev || 0, power.toFixed(2), state.balls.map(function (b) { return b.x.toFixed(0) + "," + b.y.toFixed(0); }).join(";")].join("|");
+    if (pred.key === key) return pred.pts;
+    const saved = { balls: state.balls, shot: state.shot, rec: state.rec, silent: state.silent };
+    const copies = state.balls.map(function (b) {
+      const c = Object.assign({}, b, { vx: 0, vy: 0, wx: 0, wy: 0, S: 0 });
+      if (b.M) c.M = b.M.slice();
+      return c;
+    });
+    const c = copies[state.balls.indexOf(cue)];
+    const pts = [[c.x, c.y]];
+    state.balls = copies; state.shot = null; state.rec = null; state.silent = true;
+    try {
+      launchBall(c, dx, dy, PHYS.maxV * power, FOLLOW_RELEASE, "follow");
+      let cush = 0;
+      for (let i = 1; i <= 240 * 5; i++) {
+        const pvx = c.vx, pvy = c.vy;
+        physicsStep(1 / 240);
+        if (Math.sign(c.vx) !== Math.sign(pvx) && (c.x <= PLAY.x0 + R + 0.5 || c.x >= PLAY.x1 - R - 0.5)) cush++;
+        if (Math.sign(c.vy) !== Math.sign(pvy) && (c.y <= PLAY.y0 + R + 0.5 || c.y >= PLAY.y1 - R - 0.5)) cush++;
+        if (i % 3 === 0) pts.push([c.x, c.y]);
+        if (cush >= 5 || (c.vx === 0 && c.vy === 0)) { pts.push([c.x, c.y]); break; }
+      }
+    } finally {
+      state.balls = saved.balls; state.shot = saved.shot; state.rec = saved.rec; state.silent = saved.silent;
+    }
+    pred.key = key; pred.pts = pts;
+    return pts;
+  }
+  function drawPredicted(a) {
+    if (Math.abs(state.spin.x) < 0.02 && Math.abs(state.spin.y) < 0.02 && !state.elev) return;   // 중앙 당점이면 조준선과 거의 같음
+    const pts = predictPath(a.cue, a.dx, a.dy);
+    if (!pts || pts.length < 2) return;
+    ctx.save();
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.setLineDash([0.1, 6]);
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.lineWidth = 4.5; ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.stroke();
+    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,190,90,.95)"; ctx.stroke();
+    ctx.restore();
+  }
   // opts.follow: 0(끊어) ~ 1(밀어) 스트로크로 인식한 팔로스루 정도 (없으면 stroke.style)
   function shoot(dx, dy, power, source, opts) {
     const cue = shooterBall();
@@ -2192,20 +2257,8 @@
         state.panelFx.pStart = Math.max(-Math.min(h * 0.35, 64), Math.min(0, sk.back / (sk.full || 1) * h));
       }
     }
-    let h = state.spin.y * 0.5, s = state.spin.x * 0.5;
-    // 밀어치기: 큐가 공을 오래 밀어 회전 전달↑ / 끊어치기: 짧은 임팩트로 회전 전달↓
-    const k = (fr === null ? (style === "follow" ? 1.15 : 0.8) : 0.8 + 0.35 * fr) * PHYS.spinK;
-    // 맛세이(큐를 세워 치기): 큐 높이 θ
-    //   수평 속도 = V·cosθ, 좌우 당점 → 수직축 회전 S = 2.5·V·s·cosθ
-    //   + 진행 방향 축 회전(옆으로 구르려는 회전) = 2.5·V·s·sinθ → 천 마찰로 공이 당점 쪽으로 휘어짐
-    const th = (state.elev || 0) * Math.PI / 180;
-    const ct = Math.cos(th), sn = Math.sin(th);
-    const rx = -dy, ry = dx;                       // 진행 방향의 오른쪽
-    cue.vx = dx * v * ct;
-    cue.vy = dy * v * ct;
-    cue.wx = dx * v * 2.5 * h * k + rx * v * 2.5 * s * k * sn * PHYS.masseK;
-    cue.wy = dy * v * 2.5 * h * k + ry * v * 2.5 * s * k * sn * PHYS.masseK;
-    cue.S = v * 2.5 * s * k * ct;
+    launchBall(cue, dx, dy, v, fr, style);
+    state.lastPower = power;
     playSound("cue", power, cue.x);
     const objs = objectBallsFor(cue);
     state.shot = {
@@ -3144,6 +3197,7 @@
   }
 
   function drawAim(a) {
+    drawPredicted(a);
     const segs = castGuide(a.cue, a.dx, a.dy);
     ctx.save();
     ctx.lineCap = "round";
@@ -4168,7 +4222,7 @@
     window.__bill = { state: state, PHYS: PHYS, PHYS_DEFAULT: PHYS_DEFAULT, aimDir: aimDir, shoot: shoot,
       physicsStep: physicsStep, allStopped: allStopped, endShot: endShot, trackShot: trackShot,
       startPractice: startPractice, STAGES: STAGES, newGame: newGame, stroke: stroke,
-      startSolo: startSolo, setSoloCue: setSoloCue, startFh: startFh, fhAnswer: fhAnswer, fhNewQuestion: fhNewQuestion, calcSystem: calcSystem, shooterBall: shooterBall,
+      predictPath: predictPath, startSolo: startSolo, setSoloCue: setSoloCue, startFh: startFh, fhAnswer: fhAnswer, fhNewQuestion: fhNewQuestion, calcSystem: calcSystem, shooterBall: shooterBall,
       geo: function () { return { PLAY: PLAY, R: R, TW: TW, TH: TH, SCALE: SCALE }; } };
   }
   // ---------- 설정 저장 / 복원 (localStorage) ----------
