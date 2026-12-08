@@ -3001,17 +3001,14 @@
     const fx = state.cueFx;
     if (!fx) return;
     // 오른쪽 패널 큐와 같은 타이밍: 앞으로 나감 → 잠깐 멈춤(HOLD) → 원래 자리(공 뒤)로 천천히 돌아옴(BACK)
+    //   돌아온 뒤에도 공들이 멈출 때까지 그 자리에 계속 보임 → 멈추면 새 수구 위치의 큐로 바뀜
     const t = performance.now() - fx.t0, HOLD = 220, BACK = 320;
-    if (t > fx.dur + HOLD + BACK) { state.cueFx = null; return; }
+    if (t > fx.dur + HOLD + BACK && !state.shooting) { state.cueFx = null; return; }
     const ease = fxEase(fx, t);
-    const back = t <= fx.dur + HOLD ? 0 : (t - fx.dur - HOLD) / BACK;
+    const back = t <= fx.dur + HOLD ? 0 : Math.min(1, (t - fx.dur - HOLD) / BACK);
     const far = R - fx.travel * ease, rest = R + 4;
     const gap = rest + (far - rest) * (1 - back * back);
-    const alpha = back < 0.7 ? 1 : 1 - (back - 0.7) / 0.3;          // 다 돌아올 즈음 살짝 사라짐 (공이 이미 떠났으므로)
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, alpha);
     drawCueStick({ cue: fx.cue, dx: fx.dx, dy: fx.dy, power: 0, side: fx.side, gap: gap });
-    ctx.restore();
   }
   // 실물 비율 캐롬 큐 (전장 1420mm, 팁 12mm → 버트 30mm 테이퍼)
   // 구성: 팁(초크) · 페럴(흰색) · 메이플 상대 · 조인트 링 · 포어암(흑단+인레이 포인트) · 그립(린넨) · 버트 슬리브 · 범퍼
