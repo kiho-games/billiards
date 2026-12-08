@@ -198,8 +198,9 @@
   #powerPct{font-size:14px;font-weight:700;color:var(--accent);text-align:center}
   #strokeTrack{position:relative;flex:1;width:26px;min-height:120px;border-radius:9px;
     background:linear-gradient(180deg,#4cc38a,#e3c341 55%,#e2563f);opacity:.9;
-    border:1px solid var(--line);cursor:grab;touch-action:none;overflow:hidden}
-  #strokeTrack::after{content:"";position:absolute;inset:0;background:var(--panel);
+    border:1px solid var(--line);cursor:grab;touch-action:none;
+    clip-path:inset(-80px -30px 0 -30px);z-index:3}   /* 위쪽은 잘리지 않음: 밀면 큐가 강도(%) 위로 올라와 보임 */
+  #strokeTrack::after{content:"";position:absolute;inset:0;background:var(--panel);border-radius:8px;
     transform-origin:bottom;transform:scaleY(var(--rest,1))}
   #strokeCue{position:absolute;left:50%;top:4px;width:14px;height:160%;margin-left:-7px;z-index:1;pointer-events:none}
   #strokeCueCvs{display:block;width:100%;height:100%}
@@ -1682,7 +1683,7 @@
       state.panelFx = source === "panel" ? state.cueFx : null;          // 오른쪽 큐 패널도 같은 타이밍으로 전진
       if (state.panelFx) {                                               // 손이 밀어 둔 위치에서 이어서 전진 (튀지 않게)
         const h = strokeTrack.clientHeight || 200;
-        state.panelFx.pStart = Math.max(-h * 0.35, Math.min(0, sk.back * h / panelFull()));
+        state.panelFx.pStart = Math.max(-Math.min(h * 0.35, 64), Math.min(0, sk.back * h / panelFull()));
       }
     }
     let h = state.spin.y * 0.5, s = state.spin.x * 0.5;
@@ -2949,7 +2950,7 @@
     pointer.x = p.x; pointer.y = p.y; pointer.inside = true;
     const b = ballAt(p.x, p.y);
     const onBall = b && Math.hypot(b.x - p.x, b.y - p.y) <= R;
-    if (!onBall && canStroke() && onCueStick(p.x, p.y)) {
+    if (!onBall && canStroke() && onCueStick(p.x, p.y, touchCueTol(e))) {
       // 테이블 위 큐 잡기 → 뒤로 당겼다 밀기
       // 처음 움직임이 큐 축과 나란하면 당겼다 밀기, 옆으로면 큐를 돌려 각도 조정
       tstroke.active = true; tstroke.sx = p.x; tstroke.sy = p.y; tstroke.mode = null;
@@ -2991,13 +2992,21 @@
   });
 
   // ---------- 테이블 위 큐: 뒤로 당겼다 밀기 ----------
-  function onCueStick(x, y) {
+  // touchTol: 터치일 때 큐 축에서 허용할 거리(논리 px) — 손가락은 마우스보다 부정확하므로 넓게
+  function onCueStick(x, y, touchTol) {
     const cue = shooterBall();
     if (!cue) return false;
     const rx = x - cue.x, ry = y - cue.y;
     const behind = -(rx * aimDir.x + ry * aimDir.y);          // 공 뒤쪽 거리
     const perp = Math.abs(rx * -aimDir.y + ry * aimDir.x);    // 큐 축에서 벗어난 거리
-    return behind > R * 1.1 && behind < R + 4 + 1420 * SCALE && perp < Math.max(R * 1.4, 12);
+    const tol = Math.max(R * 1.4, 12, touchTol || 0);
+    return behind > R * (touchTol ? 1.6 : 1.1) && behind < R + 4 + 1420 * SCALE && perp < tol;
+  }
+  // 터치 허용 폭: 화면에서 좌우 22px (손가락 크기) → 논리 좌표로 변환
+  function touchCueTol(e) {
+    if (!e || (e.pointerType !== "touch" && e.pointerType !== "pen")) return 0;
+    const r = cvs.getBoundingClientRect();
+    return r.width ? 22 * TW / r.width : 0;
   }
   // 큐 회전 감도: 큐 축과 수직으로 움직인 거리 1px당 회전 각도 (잡은 위치와 무관, Shift: 더 정밀)
   const ROT_DEG_PX = 0.08, ROT_DEG_PX_FINE = 0.015;
@@ -3190,7 +3199,7 @@
   // 오른쪽 큐 패널의 큐 위치(px, + = 아래로 당김, - = 위로 밀어 앞으로 나감)
   //   임팩트 후 계속 밀면 손을 따라 앞으로 나가고, 샷이 나가면 테이블 큐와 같은 타이밍으로 전진 → 제자리 복귀
   function panelCueOffset() {
-    const h = strokeTrack.clientHeight || 200, FWD = h * 0.35;
+    const h = strokeTrack.clientHeight || 200, FWD = Math.min(h * 0.35, 64);   // 앞으로는 강도(%) 위까지만
     if (sk.active && sk.src === "panel") {
       return Math.max(-FWD, Math.min(h, sk.back * h / panelFull()));
     }
