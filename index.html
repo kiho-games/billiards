@@ -59,7 +59,6 @@
   body.tbcollapsed #soloBar,
   body.tbcollapsed .shotrow,
   body.tbcollapsed .copyright,
-  body.tbcollapsed .elevbox,
   body.tbcollapsed #spinReset,
   body.tbcollapsed #styleBadge,
   body.tbcollapsed #strokeLabel{display:none !important}
@@ -129,6 +128,12 @@
   .resetbtn:hover{border-color:var(--accent)}
   .elevbox{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:4px}
   #elevRange{width:68px;accent-color:#e3c341}
+  body.tbcollapsed .elevbox{margin-top:0;gap:0}
+  body.tbcollapsed #elevLabel{font-size:10px;white-space:nowrap}
+  body.tbcollapsed #elevLabel .eln{display:none}
+  body.tbcollapsed #elevRange{width:58px;margin:0}
+  body.mobile.tbcollapsed #elevLabel{display:block !important;font-size:9px}
+  body.mobile.tbcollapsed #elevRange{width:48px}
   .lvtabs{display:flex;gap:6px;margin-bottom:8px}
   .lvtabs button{background:var(--panel);color:var(--muted);border:1px solid var(--line);border-radius:8px;
     padding:4px 12px;cursor:pointer;font-family:inherit;font-size:12px}
@@ -262,7 +267,7 @@
     max-width:80%;padding:1px 10px;border-radius:7px;background:rgba(14,18,23,.94);border:1px solid rgba(255,255,255,.12);pointer-events:none;
     font-size:11px;line-height:1.35;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   body.tbcollapsed .tablewrap > #msg:empty{display:none}
-  body.fhmode.tbcollapsed .tablewrap > #msg{top:var(--fhtop,6%)}   /* 파이브앤하프 연습: 위 레일 숫자를 가리지 않게 천 안쪽으로 */
+  body.fhmode.tbcollapsed .tablewrap > #msg{top:auto;bottom:24%}   /* 파이브앤하프: 레일 숫자를 가리지 않게 테이블 가운데 아래쪽 */
   body.mobile.tbcollapsed .topslot #spin{width:32px;height:32px}
   body.mobile.tbcollapsed .topslot #thick{width:46px;height:28px}
   body.mobile.tbcollapsed .topslot .spinlabel{display:none}   /* 휴대폰: 그림만 (당점 글씨는 누르면 큰 원에 표시) */
@@ -1667,8 +1672,7 @@
   }
   function fhRunningSpin() {                   // 진행 방향 회전(러닝) 1팁 정도 + 약간 밀기
     const fx = aimDir.x < 0, fy = aimDir.y > 0;
-    state.spin = { x: (fx !== fy ? -1 : 1) * 0.6, y: 0.2 };
-    state.elev = 0;
+    state.spin = { x: (fx !== fy ? -1 : 1) * 0.6, y: 0.2 };   // 큐 높이(맛세이)는 사용자가 정한 대로 둠
     updateSpinLabel(); drawSpin();
   }
   // 정규 좌표의 수구(X,Y)와 1쿠션수 A → 수구수 S (1쿠션 → 수구 연장선이 닿는 레일)
@@ -1722,11 +1726,12 @@
     // 1) 모든 기본 계산선: 1쿠션 다이아몬드(0~80)마다 수구 → 1쿠션 → 2쿠션 → 3쿠션
     for (const k of L.fan) {
       ctx.beginPath(); ctx.moveTo(L.cue.x, L.cue.y); ctx.lineTo(k.c1.x, k.c1.y); ctx.lineTo(k.c2.x, k.c2.y); ctx.lineTo(k.t3.x, k.t3.y);
-      ctx.lineWidth = 1; ctx.strokeStyle = "rgba(255,225,77,.28)"; ctx.stroke();
+      ctx.lineWidth = 2.6; ctx.strokeStyle = "rgba(0,0,0,.30)"; ctx.stroke();   // 어두운 테두리로 파란 천 위에서 또렷하게
+      ctx.lineWidth = 1.3; ctx.strokeStyle = "rgba(255,236,140,.72)"; ctx.stroke();
       const ty = k.t3.y < midY ? k.t3.y + 12 : k.t3.y - 12;
-      txt(String(Math.round(k.T)), k.t3.x, ty, "rgba(255,225,77,.85)");        // 그 1쿠션으로 보내면 도착하는 3쿠션 수
+      txt(String(Math.round(k.T)), k.t3.x, ty, "#ffe14d");        // 그 1쿠션으로 보내면 도착하는 3쿠션 수
       const ay = k.c1.y < midY ? k.c1.y + 12 : k.c1.y - 12;
-      txt("→" + Math.round(k.T), k.c1.x, ay, "rgba(111,211,255,.8)");
+      txt("→" + Math.round(k.T), k.c1.x, ay, "#8fe0ff");
     }
     // 2) 지금 조준선의 계산: 수구수 연장선(빨간 점선) + 경로(노란 실선) + 값
     const m = L.main;
@@ -1739,12 +1744,12 @@
     }
     let box;
     if (m) {
-      ctx.setLineDash([5, 4]); ctx.lineWidth = 1.4; ctx.strokeStyle = "rgba(255,107,94,.95)";
+      ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.strokeStyle = "#ff6b5e";
       ctx.beginPath(); ctx.moveTo(m.o.x, m.o.y); ctx.lineTo(m.c1.x, m.c1.y); ctx.stroke(); ctx.setLineDash([]);
       ctx.beginPath(); ctx.moveTo(L.cue.x, L.cue.y); ctx.lineTo(m.c1.x, m.c1.y);
       if (m.inRange) { ctx.lineTo(m.c2.x, m.c2.y); ctx.lineTo(m.t3.x, m.t3.y); }
-      ctx.lineWidth = 2.4; ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.stroke();
-      ctx.lineWidth = 1.8; ctx.strokeStyle = "#ffe14d"; ctx.stroke();
+      ctx.lineWidth = 4.2; ctx.strokeStyle = "rgba(0,0,0,.45)"; ctx.stroke();
+      ctx.lineWidth = 2.6; ctx.strokeStyle = "#ffe14d"; ctx.stroke();
       const r1 = function (v) { return Math.round(v); };
       mark(m.o, SYS_COL.S, "수구 " + r1(m.S));
       mark(m.c1, SYS_COL.A, "1C " + r1(m.A));
@@ -1905,7 +1910,7 @@
     const showA = f.kind === "S" || f.answered, showS = f.answered;
     if (f.answered) {
       // 정답 풀이: 수구수 연장선(빨간 점선) + 시스템 경로 수구 → 1쿠션 → 2쿠션 → 3쿠션(노란 실선)
-      ctx.setLineDash([5, 4]); ctx.lineWidth = 1.4;
+      ctx.setLineDash([6, 4]); ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(f.origin.x, f.origin.y); ctx.lineTo(f.c1.x, f.c1.y);
       ctx.strokeStyle = "rgba(255,107,94,.9)"; ctx.stroke();
       ctx.setLineDash([]);
@@ -1913,8 +1918,8 @@
       const c2 = inRange ? fhSecondCushion(f) : null;
       ctx.beginPath(); ctx.moveTo(f.cue.x, f.cue.y); ctx.lineTo(f.c1.x, f.c1.y);
       if (c2) { ctx.lineTo(c2.x, c2.y); ctx.lineTo(f.tPt.x, f.tPt.y); }   // 3쿠션 수가 범위(0~80) 밖이면 1쿠션까지만
-      ctx.lineWidth = 2.2; ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.stroke();
-      ctx.lineWidth = 1.6; ctx.strokeStyle = "#ffe14d"; ctx.stroke();
+      ctx.lineWidth = 4.2; ctx.strokeStyle = "rgba(0,0,0,.45)"; ctx.stroke();
+      ctx.lineWidth = 2.6; ctx.strokeStyle = "#ffe14d"; ctx.stroke();
       if (c2) { ctx.beginPath(); ctx.arc(c2.x, c2.y, 3.5, 0, Math.PI * 2); ctx.fillStyle = "#ffe14d"; ctx.fill(); }
     }
     if (showA) mark(f.c1, SYS_COL.A, "1C " + (f.kind === "A" && !f.answered ? "?" : f.A));
@@ -4220,8 +4225,8 @@
   function updateElevUI() {
     elevRange.value = state.elev;
     const e = state.elev;
-    document.getElementById("elevLabel").textContent = "큐 높이 " + e + "° · " +
-      (e === 0 ? "일반" : e < 30 ? "약간 세움" : e < 55 ? "반 맛세이" : "맛세이");
+    document.getElementById("elevLabel").innerHTML = "큐 높이 <b>" + e + "°</b><span class='eln'> · " +
+      (e === 0 ? "일반" : e < 30 ? "약간 세움" : e < 55 ? "반 맛세이" : "맛세이") + "</span>";
   }
   document.getElementById("spinReset").addEventListener("click", function () {
     state.spin = { x: 0, y: 0 }; state.elev = 0;
