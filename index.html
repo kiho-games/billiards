@@ -533,10 +533,10 @@
       </div>
     </div>
     <div class="menusec">
-      <div class="menutitle">파이브앤하프 연습 <small>레일 숫자 읽기 · 수구수 − 3쿠션수 = 1쿠션수</small></div>
+      <div class="menutitle">파이브앤하프 <small>수구수 − 1쿠션수 = 3쿠션수</small></div>
       <div class="menurow">
         <button class="big" data-fh="S">수구수 맞히기<small>1쿠션 조준점이 주어지면 수구(큐볼) 수 읽기</small></button>
-        <button class="big" data-fh="A">1쿠션 계산<small>수구수 − 3쿠션 목표 = 1쿠션 조준점</small></button>
+        <button class="big" data-fh="P">파이브앤하프 연습<small>자유 조준 · 모든 계산선과 값 표시 · 쳐서 확인</small></button>
       </div>
     </div>
     <div class="menusec">
@@ -1587,6 +1587,7 @@
   function fhNewQuestion() {
     const f = state.fh;
     if (!f) return;
+    if (f.kind === "P") { fhNewLayout(); return; }
     const rnd = function (a, b) { return a + Math.floor(Math.random() * ((b - a) / 5 + 1)) * 5; };
     let S, A, cx, cy, ok = false;
     for (let tries = 0; tries < 200 && !ok; tries++) {
@@ -1626,6 +1627,11 @@
   function fhAim() {                           // 문제 조준: 수구수 문제는 1쿠션 쪽, 계산 문제는 답을 보인 뒤에만
     const f = state.fh, cue = shooterBall();
     if (!f || !cue) return;
+    if (f.kind === "P") {                      // 자유 연습: 친 직전의 조준 그대로
+      if (f.aim) { aimDir.x = f.aim.x; aimDir.y = f.aim.y; }
+      fhRunningSpin();
+      return;
+    }
     const tgt = (f.kind === "S" || f.answered) ? f.c1 : { x: cue.x, y: f.c1.y };
     const d = Math.hypot(tgt.x - cue.x, tgt.y - cue.y) || 1;
     aimDir.x = (tgt.x - cue.x) / d; aimDir.y = (tgt.y - cue.y) / d;
@@ -1634,9 +1640,136 @@
     state.elev = 0;
     updateSpinLabel(); drawSpin();
   }
+  // ---------- 파이브앤하프 자유 연습: 지금 수구·조준으로 모든 계산선과 값을 실시간 표시 ----------
+  function fhNewLayout() {
+    const f = state.fh;
+    // 계산선이 여러 개 나오는 쓸 만한 자리: 수구수 45~85, 1쿠션 15~45 선 위 (3쿠션 10~60)
+    const fx = Math.random() < 0.5, fy = Math.random() < 0.5;
+    const rnd = function (a, b) { return a + Math.floor(Math.random() * ((b - a) / 5 + 1)) * 5; };
+    let X = 3, Y = 2.5, A = 30;
+    for (let k = 0; k < 200; k++) {
+      const S = rnd(45, 85); A = rnd(15, Math.min(45, S - 10));
+      const o = fhOrigin(S), X1 = 8 - A / 10, t = 0.3 + Math.random() * 0.3;
+      X = o.X + (X1 - o.X) * t; Y = o.Y * (1 - t);
+      if (X > 0.4 && X < 7.6 && Y > 0.8 && Y < 3.5) break;
+    }
+    const c = sysD(X, Y, fx, fy);
+    uid += 1;
+    state.balls = [{ id: uid, kind: "cue", owner: 0, palette: "white", x: c.x, y: c.y, vx: 0, vy: 0, r: R, wx: 0, wy: 0, S: 0 }];
+    f.cueId = uid; f.cue = { x: c.x, y: c.y }; f.shot = null; f.answered = true; f.choices = [];
+    const tg = sysD(8 - A / 10, 0, fx, fy), d = Math.hypot(tg.x - c.x, tg.y - c.y) || 1;
+    f.aim = { x: (tg.x - c.x) / d, y: (tg.y - c.y) / d };
+    aimDir.x = f.aim.x; aimDir.y = f.aim.y;
+    fhRunningSpin();
+    state.popups = [];
+    state.message = "조준을 돌리면 수구수 · 1쿠션 · 3쿠션이 바로 계산됩니다 · 수구는 끌어서 옮길 수 있어요";
+    updateFhBar(); updateHUD();
+  }
+  function fhRunningSpin() {                   // 진행 방향 회전(러닝) 1팁 정도 + 약간 밀기
+    const fx = aimDir.x < 0, fy = aimDir.y > 0;
+    state.spin = { x: (fx !== fy ? -1 : 1) * 0.6, y: 0.2 };
+    state.elev = 0;
+    updateSpinLabel(); drawSpin();
+  }
+  // 정규 좌표의 수구(X,Y)와 1쿠션수 A → 수구수 S (1쿠션 → 수구 연장선이 닿는 레일)
+  function sysS(X, Y, A) {
+    const X1 = 8 - A / 10, bx = X - X1, by = Y;
+    if (by <= 0.05) return null;
+    const tB = 4 / by, tL = bx < 0 ? -X1 / bx : Infinity;
+    if (tB <= tL) { const xb = X1 + bx * tB; return { S: 50 - 10 * xb, o: { X: xb, Y: 4 } }; }
+    const yl = by * tL; return { S: 50 + 10 * (4 - yl), o: { X: 0, Y: yl } };
+  }
+  function sysC2(A, T) {                       // 2쿠션(단쿠션) Y: 3쿠션 점을 단쿠션 너머로 거울 대칭
+    const X1 = 8 - A / 10, X3m = 16 - (8 - T / 10);
+    return 4 * (8 - X1) / Math.max(0.01, X3m - X1);
+  }
+  // 지금 수구·조준 기준 계산 (calcSystem 과 같은 식) + 1쿠션 다이아몬드마다의 계산선
+  function fhLive() {
+    const cue = shooterBall();
+    if (!cue) return null;
+    const sy = calcSystem();
+    if (!sy) return null;
+    const fx = sy.flipX, fy = sy.flipY, pw = PLAY.x1 - PLAY.x0, ph = PLAY.y1 - PLAY.y0;
+    let X = (cue.x - PLAY.x0) / (pw / 8), Y = (cue.y - PLAY.y0) / (ph / 4);
+    if (fx) X = 8 - X; if (fy) Y = 4 - Y;
+    const fan = [];
+    for (let A = 0; A <= 80; A += 10) {
+      const r = sysS(X, Y, A);
+      if (!r) continue;
+      const T = r.S - A;
+      if (T < 0 || T > 80) continue;
+      fan.push({ A: A, S: r.S, T: T, c1: sysD(8 - A / 10, 0, fx, fy), c2: sysD(8, sysC2(A, T), fx, fy),
+                 t3: sysD(8 - T / 10, 4, fx, fy), o: sysD(r.o.X, r.o.Y, fx, fy) });
+    }
+    let main = null;
+    if (sy.ok) {
+      const T = sy.S - sy.A;
+      main = { S: sy.S, A: sy.A, T: T, c1: sy.c1, o: sy.origin, inRange: T >= 0 && T <= 80 };
+      if (main.inRange) { main.c2 = sysD(8, sysC2(sy.A, T), fx, fy); main.t3 = sysD(8 - T / 10, 4, fx, fy); }
+    }
+    return { fx: fx, fy: fy, cue: cue, fan: fan, main: main };
+  }
+  function drawFhFree() {
+    const f = state.fh, L = state.shooting ? f.lastLive : fhLive();
+    if (!L) return;
+    if (!state.shooting) f.lastLive = L;
+    const midY = (PLAY.y0 + PLAY.y1) / 2;
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.font = "bold 10px 'Segoe UI', 'Malgun Gothic', sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    function txt(t, x, y, col) { ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.8)"; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y); }
+    // 1) 모든 기본 계산선: 1쿠션 다이아몬드(0~80)마다 수구 → 1쿠션 → 2쿠션 → 3쿠션
+    for (const k of L.fan) {
+      ctx.beginPath(); ctx.moveTo(L.cue.x, L.cue.y); ctx.lineTo(k.c1.x, k.c1.y); ctx.lineTo(k.c2.x, k.c2.y); ctx.lineTo(k.t3.x, k.t3.y);
+      ctx.lineWidth = 1; ctx.strokeStyle = "rgba(255,225,77,.28)"; ctx.stroke();
+      const ty = k.t3.y < midY ? k.t3.y + 12 : k.t3.y - 12;
+      txt(String(Math.round(k.T)), k.t3.x, ty, "rgba(255,225,77,.85)");        // 그 1쿠션으로 보내면 도착하는 3쿠션 수
+      const ay = k.c1.y < midY ? k.c1.y + 12 : k.c1.y - 12;
+      txt("→" + Math.round(k.T), k.c1.x, ay, "rgba(111,211,255,.8)");
+    }
+    // 2) 지금 조준선의 계산: 수구수 연장선(빨간 점선) + 경로(노란 실선) + 값
+    const m = L.main;
+    function mark(p, color, text) {
+      ctx.beginPath(); ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = "#000"; ctx.stroke();
+      ctx.font = "bold 11px 'Segoe UI', 'Malgun Gothic', sans-serif";
+      txt(text, p.x, p.y < midY ? p.y + 26 : p.y - 26, color);
+      ctx.font = "bold 10px 'Segoe UI', 'Malgun Gothic', sans-serif";
+    }
+    let box;
+    if (m) {
+      ctx.setLineDash([5, 4]); ctx.lineWidth = 1.4; ctx.strokeStyle = "rgba(255,107,94,.95)";
+      ctx.beginPath(); ctx.moveTo(m.o.x, m.o.y); ctx.lineTo(m.c1.x, m.c1.y); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(L.cue.x, L.cue.y); ctx.lineTo(m.c1.x, m.c1.y);
+      if (m.inRange) { ctx.lineTo(m.c2.x, m.c2.y); ctx.lineTo(m.t3.x, m.t3.y); }
+      ctx.lineWidth = 2.4; ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.stroke();
+      ctx.lineWidth = 1.8; ctx.strokeStyle = "#ffe14d"; ctx.stroke();
+      const r1 = function (v) { return Math.round(v); };
+      mark(m.o, SYS_COL.S, "수구 " + r1(m.S));
+      mark(m.c1, SYS_COL.A, "1C " + r1(m.A));
+      if (m.inRange) {
+        ctx.beginPath(); ctx.arc(m.c2.x, m.c2.y, 3.5, 0, Math.PI * 2); ctx.fillStyle = "#ffe14d"; ctx.fill();
+        mark(m.t3, SYS_COL.T, "3C " + r1(m.T));
+      }
+      box = "수구 " + r1(m.S) + " − 1쿠션 " + r1(m.A) + " = 3쿠션 " + r1(m.T) + (m.inRange ? "" : " (범위 밖)");
+    } else box = "1쿠션이 장쿠션이 되도록 조준하세요 (지금은 단쿠션 먼저)";
+    if (f.shot && f.shot.actualPt && !state.shooting) {          // 직전 샷의 실제 3쿠션 도착
+      const p = f.shot.actualPt;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke();
+      txt("실제 " + f.shot.actual, p.x, p.y < midY ? p.y + 40 : p.y - 40, "#fff");
+    }
+    // 계산 상자 (테이블 가운데 아래쪽)
+    ctx.font = "bold 13px 'Segoe UI', 'Malgun Gothic', sans-serif";
+    const w = ctx.measureText(box).width + 18, cx = (PLAY.x0 + PLAY.x1) / 2, by = midY - 11;
+    ctx.fillStyle = "rgba(0,0,0,.55)"; roundRect(cx - w / 2, by, w, 22, 7); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.fillText(box, cx, by + 11);
+    ctx.restore();
+  }
   // 수구를 옮기면: 1쿠션(A)은 그대로 두고 새 자리에서 수구수·3쿠션수를 다시 계산해 바로 보여 줌
   function fhMoved(b) {
     const f = state.fh;
+    if (f.kind === "P") { f.cue = { x: b.x, y: b.y }; f.shot = null; state.message = "수구를 옮겼습니다 · 계산선이 새 자리 기준으로 바뀝니다"; updateHUD(); return; }
     const pw = PLAY.x1 - PLAY.x0, ph = PLAY.y1 - PLAY.y0;
     let X = (b.x - PLAY.x0) / (pw / 8), Y = (b.y - PLAY.y0) / (ph / 4);
     if (f.fx) X = 8 - X; if (f.fy) Y = 4 - Y;
@@ -1680,6 +1813,18 @@
   function fhAfterShot() {
     const f = state.fh, rec = state.lastRec;
     const fh = rec ? fiveAndHalf(rec) : null;
+    if (f.kind === "P") {
+      f.shot = fh;
+      if (fh && f.T !== null) {
+        const diff = fh.actual - f.T;
+        f.total += 1; f.errSum = (f.errSum || 0) + Math.abs(diff);
+        state.message = "실제 3쿠션 " + fh.actual + " (계산 " + f.T + ", " + (diff >= 0 ? "+" : "") + diff + ")" +
+          (Math.abs(diff) <= 5 ? " · 거의 정확!" : diff > 0 ? " · 길게 나감" : " · 짧게 나감") + " · '↺ 제자리'로 같은 샷 다시";
+      } else state.message = fh ? "계산 범위(3쿠션 0~80) 밖의 샷이었어요 · '↺ 제자리'로 다시" : "장→단→장 쿠션 경로가 아니라 비교할 수 없어요 · '↺ 제자리'로 다시";
+      fhRunningSpin();
+      updateHUD();
+      return;
+    }
     if (fh) {
       f.shot = fh;
       const diff = fh.actual - f.T;
@@ -1724,7 +1869,9 @@
     document.body.classList.toggle("fhmode", !!f);
     if (!f) return;
     if (TH) document.body.style.setProperty("--fhtop", ((PLAY.y0 + 6) / TH * 100).toFixed(2) + "%");
-    document.getElementById("fhQ").innerHTML = f.kind === "S" ? "<b>수구수</b>는?" : "<b>1쿠션</b>은? <small>(3쿠션 " + f.T + ")</small>";
+    document.getElementById("fhQ").innerHTML = f.kind === "P" ? "<b>자유 연습</b> · 조준을 돌려 보세요"
+      : f.kind === "S" ? "<b>수구수</b>는?" : "<b>1쿠션</b>은? <small>(3쿠션 " + f.T + ")</small>";
+    document.getElementById("fhNext").textContent = f.kind === "P" ? "새 배치 ▶" : "다음 문제 ▶";
     const box = document.getElementById("fhChoices");
     box.innerHTML = "";
     f.choices.forEach(function (v) {
@@ -1738,10 +1885,12 @@
       b.addEventListener("click", function () { fhAnswer(v); });
       box.appendChild(b);
     });
-    document.getElementById("fhScore").textContent = f.right + " / " + f.total;
+    document.getElementById("fhScore").textContent = f.kind === "P"
+      ? (f.total ? f.total + "샷 · 평균 오차 ±" + (f.errSum / f.total).toFixed(1) : "") : f.right + " / " + f.total;
   }
   function drawFhOverlay() {
     const f = state.fh;
+    if (f.kind === "P") { drawFhFree(); return; }
     ctx.save();
     ctx.font = "bold 11px 'Segoe UI', 'Malgun Gothic', sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -2068,6 +2217,11 @@
       snd: [{ frame: 0, type: "cue", k: power, x: cue.x }]          // 큐 타격음은 녹화 시작 전에 나므로 직접 기록
     };
     recFrame();
+    if (state.fh && state.fh.kind === "P") {   // 파이브앤하프 자유 연습: 친 순간의 계산값·자리·조준 기억
+      const f = state.fh, L = fhLive();
+      f.cue = { x: cue.x, y: cue.y }; f.aim = { x: dx, y: dy };
+      f.T = L && L.main && L.main.inRange ? Math.round(L.main.T) : null;
+    }
     if (state.solo) {                          // 혼자 연습 '다시': 이 샷 직전 배치로 되돌리기 위해 기억
       state.solo.before = { cueId: state.solo.cueId, spin: { x: state.spin.x, y: state.spin.y }, elev: state.elev || 0,
         balls: state.balls.map(function (b) { return { id: b.id, x: b.x, y: b.y }; }) };
@@ -2621,7 +2775,13 @@
   function drawTable() {
     if (state.skin === "wood") drawTableWood();
     else drawTableBlue();
-    if (state.fh) { drawDiamondGrid(); drawRailNumbers(state.fh.fx, state.fh.fy); return; }
+    if (state.fh) {
+      const f = state.fh, L = f.kind === "P" ? f.lastLive : null;
+      drawDiamondGrid();
+      if (f.kind === "P") drawRailNumbers(L ? L.fx : aimDir.x < 0, L ? L.fy : aimDir.y > 0);
+      else drawRailNumbers(f.fx, f.fy);
+      return;
+    }
     if (state.showPoints) {
       // 3구·4구 공통: 레일 위 숫자 + 조준 각도별 실시간 계산
       drawRailNumbers(state.sys ? state.sys.flipX : false, state.sys ? state.sys.flipY : false);
@@ -3208,7 +3368,12 @@
       el.style.visibility = "";
       if (state.fh) {
         const f = state.fh;
-        if (p === 0) {
+        if (p === 0 && f.kind === "P") {
+          document.getElementById("n0").textContent = "5&half 자유";
+          document.getElementById("s0").textContent = f.total;
+          document.getElementById("t0").textContent = "샷";
+          document.getElementById("sub0").textContent = f.total ? "평균 오차 ±" + (f.errSum / f.total).toFixed(1) : "계산 vs 실제";
+        } else if (p === 0) {
           document.getElementById("n0").textContent = "5&half 연습";
           document.getElementById("s0").textContent = f.right;
           document.getElementById("t0").textContent = "/ " + f.total;
