@@ -3712,11 +3712,14 @@
     pointer.x = p.x; pointer.y = p.y; pointer.inside = true;
     const b = ballAt(p.x, p.y);
     const onBall = b && Math.hypot(b.x - p.x, b.y - p.y) <= R;
-    if (!onBall && canStroke() && onCueStick(p.x, p.y, touchCueTol(e))) {
+    const onStick = !onBall && canStroke() && onCueStick(p.x, p.y, touchCueTol(e));
+    const onLine = !onStick && !b && canStroke() && onAimLine(p.x, p.y, touchCueTol(e));
+    if (onStick || onLine) {
       // 테이블 위 큐 잡기 → 뒤로 당겼다 밀기
       // 처음 움직임이 큐 축과 나란하면 당겼다 밀기, 옆으로면 큐를 돌려 각도 조정
       tstroke.active = true; tstroke.sx = p.x; tstroke.sy = p.y; tstroke.mode = null;
       tstroke.touch = e.pointerType === "touch" || e.pointerType === "pen";
+      tstroke.front = onLine;                   // 점선을 잡음: 돌릴 때 점선 끝이 손가락을 따라옴
       tstroke.lx = undefined; tstroke.ly = undefined;
       tstroke.aim0 = Math.atan2(aimDir.y, aimDir.x);
       tstroke.back = 0; tstroke.maxBack = 0; tstroke.power = 0;
@@ -3756,7 +3759,7 @@
     const hb = ballAt(p.x, p.y);
     const overBall = !state.shooting && !!hb && Math.hypot(hb.x - p.x, hb.y - p.y) <= R;
     cvs.classList.toggle("overball", overBall);
-    cvs.classList.toggle("overcue", !overBall && canStroke() && onCueStick(p.x, p.y));
+    cvs.classList.toggle("overcue", !overBall && canStroke() && (onCueStick(p.x, p.y) || (!hb && onAimLine(p.x, p.y))));
   });
 
   // ---------- 테이블 위 큐: 뒤로 당겼다 밀기 ----------
@@ -3769,6 +3772,20 @@
     const perp = Math.abs(rx * -aimDir.y + ry * aimDir.x);    // 큐 축에서 벗어난 거리
     const tol = Math.max(R * 1.4, 12, touchTol || 0);
     return behind > R * (touchTol ? 1.6 : 1.1) && behind < R + 4 + 1420 * SCALE && perp < tol;
+  }
+  // 조준 점선(수구 앞 첫 구간) 근처인지: 점선을 눌러도 큐를 잡은 것처럼 당기기/돌리기
+  //   허용 폭: 마우스 화면 10px · 손가락 22px
+  function onAimLine(x, y, touchTol) {
+    const cue = shooterBall();
+    if (!cue) return false;
+    const seg = castGuide(cue, aimDir.x, aimDir.y)[0];
+    if (!seg) return false;
+    const len = Math.hypot(seg[2] - seg[0], seg[3] - seg[1]);
+    const rx = x - cue.x, ry = y - cue.y;
+    const ahead = rx * aimDir.x + ry * aimDir.y;
+    const perp = Math.abs(rx * -aimDir.y + ry * aimDir.x);
+    const tol = Math.max(touchTol || 0, screenToLogical(10));
+    return ahead > R * 1.6 && ahead < len + R && perp < tol;
   }
   // 화면 px → 논리 좌표 px (당구대가 작게 보일수록 큰 값)
   function screenToLogical(n) {
@@ -3915,7 +3932,7 @@
       const dt = Math.max(1, now - (tstroke.lt || now - 16));
       tstroke.lt = now;
       const accel = Math.min(1.6, Math.max(0.35, 0.35 + Math.abs(dScr) / dt));
-      const a = Math.atan2(aimDir.y, aimDir.x) - dScr * accel * k * Math.PI / 180;
+      const a = Math.atan2(aimDir.y, aimDir.x) - (tstroke.front ? -1 : 1) * dScr * accel * k * Math.PI / 180;
       aimDir.x = Math.cos(a); aimDir.y = Math.sin(a);
       document.getElementById("msg").textContent = "조준 " + aimDegText() +
         (k === ROT_DEG_PX_FINE ? " · 초정밀(Shift)" : " · Shift를 누르면 더 정밀") + " · ←/→ 0.1°";
