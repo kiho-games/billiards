@@ -891,6 +891,7 @@
     table: "intl_large",
     skin: "blue",
     showPoints: false,
+    strike: null,          // 당겼다 놓은 큐가 공까지 날아가는 중 (임팩트 전)
     target: 20,
     innings: [1, 0],      // 이닝 수
     run: 0,               // 현재 연속 득점
@@ -1077,6 +1078,7 @@
 
   function resetCommon(mode, tableKey) {
     closeReplay();
+    cancelStrike();
     if (state.mode !== mode || !TARGETS[mode].includes(state.target)) {
       const saved = prefs.targets && prefs.targets[mode];
       state.target = TARGETS[mode].includes(saved) ? saved : DEFAULT_TARGET[mode];
@@ -1903,14 +1905,16 @@
     const fr = opts && typeof opts.follow === "number" ? Math.max(0, Math.min(1, opts.follow)) : null;
     const style = fr === null ? stroke.style : (fr >= 0.5 ? "follow" : "cut");
     const v = PHYS.maxV * power;
-    // 큐 팔로스루 연출: 팁이 공에 닿은 자리에서 공이 있던 위치를 자연스럽게 지나 앞으로 나감
-    //   밀어치기는 길게(공 지름 1~2.5개), 끊어치기는 짧게 멈춤
+    // 큐 팔로스루 연출: 임팩트 순간의 큐 속도 v0(논리 px/ms)에서 끊김 없이 이어서 감속
+    //   위치 = travel·(1 − e^(−t/τ)),  τ = travel / v0  → 처음 속도가 임팩트 속도와 같음
+    //   밀어치기는 길게(공 지름 1.5~4.5개) 미끄러지듯, 끊어치기는 짧게 툭 멈춤
     {
-      const f = fr === null ? (style === "follow" ? 0.75 : 0.25) : fr;
-      const travel = (style === "follow" ? R * (2.2 + 3.2 * (f - 0.5) * 2) : R * (0.5 + 0.8 * f * 2)) *
-                     (0.75 + 0.5 * Math.min(1, power));
+      const v0 = opts && opts.v0 > 0 ? opts.v0 : (style === "follow" ? 0.8 : 0.6);
+      const travel = style === "follow" ? Math.max(3 * R, Math.min(9 * R, v0 * 160))
+                                        : Math.max(0.4 * R, Math.min(1.5 * R, v0 * 45));
+      const tau = travel / v0;
       state.cueFx = { src: source, cue: { x: cue.x, y: cue.y }, dx: dx, dy: dy, side: state.spin.x * R * 0.6,
-                      t0: performance.now(), travel: travel, dur: style === "follow" ? 450 : 240 };   // 전진 시간(ms): 천천히 나가도록
+                      t0: performance.now(), travel: travel, tau: tau, dur: 4 * tau };
       state.panelFx = source === "panel" ? state.cueFx : null;          // 오른쪽 큐 패널도 같은 타이밍으로 전진
       if (state.panelFx) {                                               // 손이 밀어 둔 위치에서 이어서 전진 (튀지 않게)
         const h = strokeTrack.clientHeight || 200;
@@ -2884,12 +2888,15 @@
   }
 
   // 샷 직후 큐 팔로스루: 공에 닿은 자리(gap = R)에서 travel 만큼 감속하며 전진 → 잠깐 멈춤 → 사라짐
+  function fxEase(fx, t) {                     // 0 → 1, 처음 속도 = travel/τ 에서 지수 감속
+    return Math.min(1, (1 - Math.exp(-t / fx.tau)) / (1 - Math.exp(-4)));
+  }
   function drawCueFx() {
     const fx = state.cueFx;
     if (!fx) return;
     const t = performance.now() - fx.t0, HOLD = 220, FADE = 320;
     if (t > fx.dur + HOLD + FADE) { state.cueFx = null; return; }
-    const k = Math.min(1, t / fx.dur), ease = 1 - Math.pow(1 - k, 2);   // 완만한 감속
+    const ease = fxEase(fx, t);
     const alpha = t <= fx.dur + HOLD ? 1 : 1 - (t - fx.dur - HOLD) / FADE;
     ctx.save();
     ctx.globalAlpha = Math.max(0, alpha);
@@ -3020,7 +3027,7 @@
     if (state.replay) { drawReplay(); return; }
 
     const cue = shooterBall();
-    const aim = (!state.shooting && allStopped() && !(place.ball && place.moved)) ? readAim() : null;
+    const aim = (!state.shooting && !state.strike && allStopped() && !(place.ball && place.moved)) ? readAim() : null;
 
     // highlight active shooter ball
     if (cue && !state.shooting) {
@@ -3051,6 +3058,7 @@
     if (aim) drawAim(aim);
     if (aim && state.sys) drawSystemOverlay(state.sys);
     if (state.fh) drawFhOverlay();
+    drawStrike();
     drawCueFx();
     drawPopups();
 
@@ -3277,13 +3285,41 @@
     sk.samples = [{ t: performance.now(), back: 0 }]; sk.impact = null; sk.power = 0;
     if (sk.timer) { clearTimeout(sk.timer); sk.timer = null; }
   }
-  function skFire(power, style) {
+  // v0: 임팩트 순간 큐 속도(논리 px/ms) — 끊어치기는 손으로 민 속도, 밀어치기는 날아온 속도
+  function skFire(power, style, v0) {
     const src = sk.src;
+    // 놓기 전 큐가 그려져 있던 자리 (당긴 거리)
+    const g0 = src === "table" ? R + 4 + tstroke.back : R + 4 + stroke.power * PULL_FULL;
+    const p0 = src === "panel" ? panelCueOffset() : 0;
     sk.active = false; sk.phase = "pull";
     sk.lastStyle = style;
     skAfter();
-    if (canStroke()) shoot(aimDir.x, aimDir.y, power, src, { follow: style === "cut" ? CUT_PUSH : FOLLOW_RELEASE });
+    if (!canStroke()) { updateStrokeUI(); return; }
+    if (style === "cut") {
+      shoot(aimDir.x, aimDir.y, power, src, { follow: CUT_PUSH, v0: v0 });
+    } else {
+      // 당겼다 놓기: 큐가 점점 빨라지며 공까지 나간 뒤 임팩트 (세게 당길수록 빨리)
+      const dur = Math.round(260 - 120 * power);                      // 140ms(세게) ~ 260ms(약하게)
+      const cue = shooterBall();
+      state.strike = { src: src, t0: performance.now(), dur: dur, g0: g0, p0: p0, power: power,
+                       cue: { x: cue.x, y: cue.y }, dx: aimDir.x, dy: aimDir.y, side: state.spin.x * R * 0.6 };
+      state.strike.timer = setTimeout(function () {
+        const st = state.strike;
+        if (!st) return;
+        state.strike = null;
+        if (canStroke()) shoot(st.dx, st.dy, st.power, st.src, { follow: FOLLOW_RELEASE, v0: 2 * (st.g0 - R) / st.dur });
+      }, dur);
+    }
     updateStrokeUI();
+  }
+  function cancelStrike() {
+    if (state.strike) { clearTimeout(state.strike.timer); state.strike = null; }
+  }
+  function drawStrike() {                       // 놓은 큐가 공까지 가속하며 나가는 모습
+    const st = state.strike;
+    if (!st) return;
+    const k = Math.min(1, (performance.now() - st.t0) / st.dur);
+    drawCueStick({ cue: st.cue, dx: st.dx, dy: st.dy, power: 0, side: st.side, gap: st.g0 - (st.g0 - R) * k * k });
   }
   // back: 뒤로 당긴 거리(px, 음수 = 시작점보다 앞)
   function skMove(back) {
@@ -3301,7 +3337,7 @@
     if (sk.maxBack > 6 && back <= 0) {                               // 직접 밀어 시작점 통과 = 끊어치기
       const pw = Math.min(1, backK * skSpeedK(v));
       if (pw < 0.03) { skCancel("조금 더 당기거나 빠르게 밀어 주세요"); return; }
-      skFire(pw, "cut");
+      skFire(pw, "cut", Math.max(0.05, v) * (sk.src === "panel" ? PULL_FULL / panelFull() : 1));
     }
   }
   // 손을 뗌: 당긴 채로 놓으면 밀어치기, 거의 제자리면 취소
@@ -3426,7 +3462,7 @@
     // 팁 끝 둥글게 + 하이라이트
     g.beginPath(); g.ellipse(cx, 0.8, dia(0) / 2, 1.6, 0, 0, Math.PI * 2); g.fillStyle = "#4f8ad6"; g.fill();
   }
-  function canStroke() { return !state.shooting && allStopped() && !state.over && !place.ball && !state.replay; }
+  function canStroke() { return !state.shooting && !state.strike && allStopped() && !state.over && !place.ball && !state.replay; }
   function resetStroke() { if (sk.active && sk.src === "panel") skCancel(""); stroke.active = false; stroke.power = 0; }
   // 오른쪽 패널도 테이블 큐와 같은 방식: 아래로 당긴 뒤 위로 밀어 시작점을 지나면 임팩트
   // 오른쪽 큐 패널의 큐 위치(px, + = 아래로 당김, - = 위로 밀어 앞으로 나감)
@@ -3436,13 +3472,17 @@
     if (sk.active && sk.src === "panel") {
       return Math.max(-FWD, Math.min(h, sk.back * h / panelFull()));
     }
+    if (state.strike && state.strike.src === "panel") {
+      const st = state.strike, k = Math.min(1, (performance.now() - st.t0) / st.dur);
+      return st.p0 * (1 - k * k);
+    }
     const fx = state.panelFx;
     if (fx) {
       const t = performance.now() - fx.t0, HOLD = 220, BACK = 320;
       if (t > fx.dur + HOLD + BACK) { state.panelFx = null; return 0; }
       const start = fx.pStart || 0;
       const far = Math.min(start, -Math.max(h * 0.08, Math.min(FWD, FWD * fx.travel / (5 * R))));
-      const k = Math.min(1, t / fx.dur), ease = 1 - Math.pow(1 - k, 2);
+      const ease = fxEase(fx, t);
       const back = t <= fx.dur + HOLD ? 0 : (t - fx.dur - HOLD) / BACK;
       return (start + (far - start) * ease) * (1 - back * back);
     }
