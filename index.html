@@ -256,7 +256,7 @@
   body.tbcollapsed .leftpanel{display:none}
   body.tbcollapsed .topslot .spinbox,
   body.tbcollapsed .topslot .thickbox{flex-direction:row;gap:5px}
-  body.tbcollapsed .topslot #spin{width:40px;height:40px}
+  body.tbcollapsed .topslot #spin{width:52px;height:52px}
   body.tbcollapsed .topslot #thick{width:56px;height:34px;border-radius:8px}
   body.tbcollapsed .topslot .thickbox{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:5px;row-gap:2px;align-items:center}
   body.tbcollapsed .topslot #thick{grid-column:1;grid-row:1}
@@ -268,7 +268,7 @@
     font-size:11px;line-height:1.35;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   body.tbcollapsed .tablewrap > #msg:empty{display:none}
   body.fhmode.tbcollapsed .tablewrap > #msg{top:auto;bottom:24%}   /* 파이브앤하프: 레일 숫자를 가리지 않게 테이블 가운데 아래쪽 */
-  body.mobile.tbcollapsed .topslot #spin{width:32px;height:32px}
+  body.mobile.tbcollapsed .topslot #spin{width:42px;height:42px}
   body.mobile.tbcollapsed .topslot #thick{width:46px;height:28px}
   body.mobile.tbcollapsed .topslot .spinlabel{display:none}   /* 휴대폰: 그림만 (당점 글씨는 누르면 큰 원에 표시) */
   body.mobile.tbcollapsed .mid{gap:6px}
@@ -279,7 +279,7 @@
   body.sidescore #sideL{justify-content:space-between}
   body.sidescore .sidecol .spinbox,
   body.sidescore .sidecol .thickbox{flex-direction:column;gap:3px}
-  body.sidescore .sidecol #spin{width:48px;height:48px}
+  body.sidescore .sidecol #spin{width:64px;height:64px}
   body.sidescore .sidecol #thick{width:60px;height:36px;border-radius:8px}
   body.sidescore .sidecol #thickRange{display:block;width:84px;margin:0}
   body.sidescore .sidecol .spinlabel{font-size:10px;text-align:center;max-width:none}
@@ -292,7 +292,7 @@
   body.sidescore #sideR .stroke{flex:1;min-height:0;width:48px}
   body.sidescore #sideR #strokeTrack{min-height:60px}
   body.mobile.sidescore .sidecol{width:60px;gap:5px}
-  body.mobile.sidescore .sidecol #spin{width:36px;height:36px}
+  body.mobile.sidescore .sidecol #spin{width:48px;height:48px}
   body.mobile.sidescore .sidecol #thick{width:48px;height:28px}
   body.mobile.sidescore .sidecol #thickRange{width:58px}
   body.mobile.sidescore .sidecol .spinlabel{display:none}
@@ -538,10 +538,10 @@
       </div>
     </div>
     <div class="menusec">
-      <div class="menutitle">파이브앤하프 <small>수구수 − 1쿠션수 = 3쿠션수</small></div>
+      <div class="menutitle">Five &amp; Half System <small>수구수 − 1쿠션수 = 3쿠션수</small></div>
       <div class="menurow">
         <button class="big" data-fh="S">수구수 맞히기<small>1쿠션 조준점이 주어지면 수구(큐볼) 수 읽기</small></button>
-        <button class="big" data-fh="P">파이브앤하프 연습<small>자유 조준 · 모든 계산선과 값 표시 · 쳐서 확인</small></button>
+        <button class="big" data-fh="P">Five &amp; Half System<small>자유 조준 · 모든 계산선과 값 표시 · 쳐서 확인</small></button>
       </div>
     </div>
     <div class="menusec">
@@ -931,6 +931,8 @@
   const SP_C = SP / 2, SP_R = SP / 2 - 8;
   // 당점으로 칠 수 있는 영역: 공 반지름의 절반 (그 밖은 미스큐) — 물리(shoot)의 당점 오프셋 0.5R 과 같음
   const SPIN_LIMIT = 0.5;
+  // 당점 원 그림: 칠 수 있는 영역을 크게 보이도록 공 앞면을 확대 (영역 = 그림 반지름의 78%, 바깥 고리 = 미스큐 쪽)
+  const SP_LR = SP_R * 0.78;
   let spinDrag = false;
 
   // 작은 캔버스 공용: 화면에 실제로 보이는 크기 × 현재 화면 배율로 해상도를 맞춤
@@ -945,9 +947,10 @@
   function drawSpinTo(c, g2) {
     syncSmallCanvas(c, g2, SP, SP);
     g2.clearRect(0, 0, SP, SP);
-    const gr = g2.createRadialGradient(SP_C - SP_R * 0.35, SP_C - SP_R * 0.4, 4, SP_C, SP_C, SP_R);
+    const BR = SP_LR / SPIN_LIMIT;              // 확대해서 그린 공 반지름 (그림 밖으로 넘침)
+    const gr = g2.createRadialGradient(SP_C - BR * 0.3, SP_C - BR * 0.35, 4, SP_C, SP_C, BR);
     gr.addColorStop(0, "#ffffff");
-    gr.addColorStop(1, "#d9d3c2");
+    gr.addColorStop(1, "#cfc8b4");
     g2.beginPath();
     g2.arc(SP_C, SP_C, SP_R, 0, Math.PI * 2);
     g2.fillStyle = gr;
@@ -957,9 +960,9 @@
     g2.stroke();
 
     // 칠 수 없는 바깥(미스큐 영역)은 어둡게, 칠 수 있는 원만 밝게
-    const LR = SP_R * SPIN_LIMIT;
+    const LR = SP_LR;
     g2.beginPath(); g2.arc(SP_C, SP_C, SP_R, 0, Math.PI * 2); g2.arc(SP_C, SP_C, LR, 0, Math.PI * 2, true);
-    g2.fillStyle = "rgba(60,50,40,.28)"; g2.fill("evenodd");
+    g2.fillStyle = "rgba(60,50,40,.30)"; g2.fill("evenodd");
     g2.beginPath(); g2.arc(SP_C, SP_C, LR, 0, Math.PI * 2);
     g2.strokeStyle = "rgba(214,52,44,.55)"; g2.lineWidth = 1.5; g2.stroke();
     g2.strokeStyle = "rgba(0,0,0,.18)"; g2.lineWidth = 1;
@@ -994,8 +997,8 @@
     const r = spinCvs.getBoundingClientRect();
     const x = (e.clientX - r.left) * (SP / r.width);
     const y = (e.clientY - r.top) * (SP / r.height);
-    let nx = (x - SP_C) / (SP_R * SPIN_LIMIT);
-    let ny = (y - SP_C) / (SP_R * SPIN_LIMIT);
+    let nx = (x - SP_C) / SP_LR;
+    let ny = (y - SP_C) / SP_LR;
     const m = Math.hypot(nx, ny);
     if (m > 1) { nx /= m; ny /= m; }
     state.spin.x = nx;
@@ -1042,7 +1045,7 @@
   }
   function moveSpinPop(e) {
     // 큰 원 기준 상대 이동: 칠 수 있는 원의 반지름만큼 움직이면 가장자리(3팁) → 점이 손가락을 그대로 따라감
-    const rr = (SPIN_BIG / 2 - 8) * SPIN_LIMIT;
+    const rr = (SPIN_BIG / 2 - 8) * (SP_LR / SP_R);
     let nx = spinPop.x0 + (e.clientX - spinPop.sx) / rr;
     let ny = spinPop.y0 - (e.clientY - spinPop.sy) / rr;
     const m = Math.hypot(nx, ny);
@@ -1203,7 +1206,7 @@
       { lv: "mid", name: "뱅크 샷(가락)", w: [0.25,0.5], y: [0.8,0.3], r: [[0.85,0.65]],
         spin: { x: 0.4, y: 0.2 }, power: 0.8, sol: { a: 192.6, p: 0.8 },
         hint: "쿠션 3번을 먼저 맞힌 뒤 두 공 맞히기 (조준선 활용)" },
-      { lv: "mid", name: "파이브앤하프", w: [0.12,0.88], y: [0.06,0.9], r: [[0.8,0.1]],
+      { lv: "mid", name: "Five & Half System", w: [0.12,0.88], y: [0.06,0.9], r: [[0.8,0.1]],
         spin: { x: 0.6, y: 0.2 }, power: 0.9, sol: { a: 127.3, p: 0.9 },
         hint: "'포인트 숫자'를 켜고 출발 수 − 도착 수 = 첫 쿠션 목표 지점" },
       // ---- 고급 ----
@@ -1236,7 +1239,7 @@
         hint: "얇게 빗겨 맞혀 두 공이 다시 부딪치지 않게" },
       { lv: "adv", name: "고급 종합 (롱 앵글)", w: [0.85,0.85], y: [0.8,0.8], r: [[0.1,0.5]],
         spin: { x: -0.6, y: 0.2 }, power: 0.5, sol: { a: 4.5, p: 0.5 },
-        hint: "긴 각도 · 파이브앤하프 리플레이로 확인" }
+        hint: "긴 각도 · Five & Half System 리플레이로 확인" }
     ],
     4: [
       // ---- 초급 ----
@@ -1719,14 +1722,18 @@
       main = { S: sy.S, A: sy.A, T: T, c1: sy.c1, o: sy.origin, inRange: T >= 0 && T <= 80 };
       if (main.inRange) { main.c2 = sysD(8, sysC2(sy.A, T), fx, fy); main.t3 = sysD(8 - T / 10, 4, fx, fy); }
     }
-    return { fx: fx, fy: fy, cue: cue, fan: fan, main: main };
+    return { fx: fx, fy: fy, cue: { x: cue.x, y: cue.y }, fan: fan, main: main };
   }
   function drawFhFree() {
-    const f = state.fh, L = state.shooting ? f.lastLive : fhLive();
+    // 공이 굴러가는 동안(놓은 큐가 날아가는 중 포함)은 친 순간의 선을 그대로 고정하고 흐리게
+    const f = state.fh;
+    const moving = state.shooting || !!state.strike;
+    const L = moving ? f.lastLive : fhLive();
     if (!L) return;
-    if (!state.shooting) f.lastLive = L;
+    if (!moving) f.lastLive = L;
     const midY = (PLAY.y0 + PLAY.y1) / 2;
     ctx.save();
+    if (moving) ctx.globalAlpha = 0.4;
     ctx.lineCap = "round";
     ctx.font = "bold 10px 'Segoe UI', 'Malgun Gothic', sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -2491,10 +2498,10 @@
     const fh = rp.fh;
     if (fh) {
       const diff = fh.actual - fh.pred;
-      items.push("파이브앤하프(간이): 수구 <b>" + fh.S + "</b> − 1쿠션 <b>" + fh.A + "</b> = 예상 3쿠션 <b>" +
+      items.push("Five &amp; Half System(간이): 수구 <b>" + fh.S + "</b> − 1쿠션 <b>" + fh.A + "</b> = 예상 3쿠션 <b>" +
         fh.pred + "</b> · 실제 <b>" + fh.actual + "</b> (" + (diff >= 0 ? "+" : "") + diff + ")");
     } else {
-      items.push("<span class='si-muted'>파이브앤하프: 장→단→장 3쿠션 경로일 때만 계산</span>");
+      items.push("<span class='si-muted'>Five &amp; Half System: 장→단→장 3쿠션 경로일 때만 계산</span>");
     }
     return items.map(function (t) { return "<span>" + t + "</span>"; }).join("");
   }
@@ -2882,7 +2889,7 @@
       mark(sy.c1, SYS_COL.A, "1C " + r1(sy.A));
       if (sy.tPt) mark(sy.tPt, SYS_COL.T, "3C " + r1(sy.T));
       text = "수구 " + r1(sy.S) + " − 1쿠션 " + r1(sy.A) + " = 3쿠션 " + r1(sy.T) +
-             (sy.tPt ? "" : " (범위 밖)") + "  · 파이브앤하프(간이)";
+             (sy.tPt ? "" : " (범위 밖)") + "  · Five & Half System(간이)";
     }
     // 상단 중앙 계산 상자
     ctx.font = "bold 12px 'Segoe UI', 'Malgun Gothic', sans-serif";
@@ -3381,12 +3388,12 @@
       if (state.fh) {
         const f = state.fh;
         if (p === 0 && f.kind === "P") {
-          document.getElementById("n0").textContent = "5&half 자유";
+          document.getElementById("n0").textContent = "Five & Half";
           document.getElementById("s0").textContent = f.total;
           document.getElementById("t0").textContent = "샷";
           document.getElementById("sub0").textContent = f.total ? "평균 오차 ±" + (f.errSum / f.total).toFixed(1) : "계산 vs 실제";
         } else if (p === 0) {
-          document.getElementById("n0").textContent = "5&half 연습";
+          document.getElementById("n0").textContent = "Five & Half";
           document.getElementById("s0").textContent = f.right;
           document.getElementById("t0").textContent = "/ " + f.total;
           document.getElementById("sub0").textContent = "정답률 " + (f.total ? Math.round(f.right / f.total * 100) : 0) + "%";
