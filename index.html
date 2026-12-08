@@ -1677,8 +1677,13 @@
       const f = fr === null ? (style === "follow" ? 0.75 : 0.25) : fr;
       const travel = (style === "follow" ? R * (2.2 + 3.2 * (f - 0.5) * 2) : R * (0.5 + 0.8 * f * 2)) *
                      (0.75 + 0.5 * Math.min(1, power));
-      state.cueFx = { cue: { x: cue.x, y: cue.y }, dx: dx, dy: dy, side: state.spin.x * R * 0.6,
+      state.cueFx = { src: source, cue: { x: cue.x, y: cue.y }, dx: dx, dy: dy, side: state.spin.x * R * 0.6,
                       t0: performance.now(), travel: travel, dur: style === "follow" ? 450 : 240 };   // 전진 시간(ms): 천천히 나가도록
+      state.panelFx = source === "panel" ? state.cueFx : null;          // 오른쪽 큐 패널도 같은 타이밍으로 전진
+      if (state.panelFx) {                                               // 손이 밀어 둔 위치에서 이어서 전진 (튀지 않게)
+        const h = strokeTrack.clientHeight || 200;
+        state.panelFx.pStart = Math.max(-h * 0.35, Math.min(0, sk.back * h / panelFull()));
+      }
     }
     let h = state.spin.y * 0.5, s = state.spin.x * 0.5;
     // 밀어치기: 큐가 공을 오래 밀어 회전 전달↑ / 끊어치기: 짧은 임팩트로 회전 전달↓
@@ -1738,6 +1743,7 @@
     for (const b of state.balls) { b.wx = 0; b.wy = 0; b.S = 0; }
     // 한 번 치고 나면 당점은 중앙으로 초기화 (샷 기록·분석에는 친 당점이 그대로 남음)
     state.spin = { x: 0, y: 0 }; updateSpinLabel(); drawSpin();
+    if (state.elev) { state.elev = 0; updateElevUI(); savePrefs(); }   // 큐 높이(맛세이)도 0°로
     showShotInfo(s, true);
     if (state.rec) {
       recFrame();
@@ -2819,7 +2825,7 @@
     pw.style.width = pct + "%";
     document.getElementById("powerPct").textContent = pct + "%";
     strokeTrack.style.setProperty("--rest", (1 - stroke.power).toFixed(3));
-    strokeCue.style.transform = "translateY(" + (stroke.power * strokeTrack.clientHeight) + "px)";
+    strokeCue.style.transform = "translateY(" + panelCueOffset() + "px)";
     paintPanelCue();
 
     // live cushion / hit readout
@@ -3181,6 +3187,25 @@
   function canStroke() { return !state.shooting && allStopped() && !state.over && !place.ball && !state.replay; }
   function resetStroke() { if (sk.active && sk.src === "panel") skCancel(""); stroke.active = false; stroke.power = 0; }
   // 오른쪽 패널도 테이블 큐와 같은 방식: 아래로 당긴 뒤 위로 밀어 시작점을 지나면 임팩트
+  // 오른쪽 큐 패널의 큐 위치(px, + = 아래로 당김, - = 위로 밀어 앞으로 나감)
+  //   임팩트 후 계속 밀면 손을 따라 앞으로 나가고, 샷이 나가면 테이블 큐와 같은 타이밍으로 전진 → 제자리 복귀
+  function panelCueOffset() {
+    const h = strokeTrack.clientHeight || 200, FWD = h * 0.35;
+    if (sk.active && sk.src === "panel") {
+      return Math.max(-FWD, Math.min(h, sk.back * h / panelFull()));
+    }
+    const fx = state.panelFx;
+    if (fx) {
+      const t = performance.now() - fx.t0, HOLD = 220, BACK = 320;
+      if (t > fx.dur + HOLD + BACK) { state.panelFx = null; return 0; }
+      const start = fx.pStart || 0;
+      const far = Math.min(start, -Math.max(h * 0.08, Math.min(FWD, FWD * fx.travel / (5 * R))));
+      const k = Math.min(1, t / fx.dur), ease = 1 - Math.pow(1 - k, 2);
+      const back = t <= fx.dur + HOLD ? 0 : (t - fx.dur - HOLD) / BACK;
+      return (start + (far - start) * ease) * (1 - back * back);
+    }
+    return stroke.power * h;
+  }
   function panelFull() { return Math.max(60, (strokeTrack.clientHeight || 200) * 0.7); }
   strokeTrack.addEventListener("pointerdown", function (e) {
     if (!canStroke()) return;
