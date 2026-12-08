@@ -64,6 +64,8 @@
   body.tbcollapsed #styleBadge,
   body.tbcollapsed #strokeLabel{display:none !important}
   body.tbcollapsed .topbar{margin-bottom:3px}
+  body.tbcollapsed:not(.mobile){padding:4px}
+  body.tbcollapsed .playrow{gap:6px}
   body.tbcollapsed .mid{gap:3px}
   body.tbcollapsed #msg{font-size:12px}
   .toolbar{display:flex;flex-direction:column;gap:5px;align-items:flex-end}
@@ -246,7 +248,10 @@
   body.tbcollapsed .topslot .thickbox{flex-direction:row;gap:5px}
   body.tbcollapsed .topslot #spin{width:40px;height:40px}
   body.tbcollapsed .topslot #thick{width:56px;height:34px;border-radius:8px}
-  body.tbcollapsed .topslot #thickRange{display:none}
+  body.tbcollapsed .topslot .thickbox{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:5px;row-gap:2px;align-items:center}
+  body.tbcollapsed .topslot #thick{grid-column:1;grid-row:1}
+  body.tbcollapsed .topslot #thickRange{grid-column:1;grid-row:2;width:72px;margin:0}
+  body.tbcollapsed .topslot #thickLabel{grid-column:2;grid-row:1 / 3}
   body.tbcollapsed .topslot .spinlabel{font-size:10px;text-align:left;max-width:78px}
   body.tbcollapsed .tablewrap > #msg{position:absolute;top:2px;left:50%;transform:translateX(-50%);z-index:2;
     max-width:80%;padding:1px 10px;border-radius:7px;background:rgba(0,0,0,.5);pointer-events:none;
@@ -265,7 +270,7 @@
   body.sidescore .sidecol .thickbox{flex-direction:column;gap:3px}
   body.sidescore .sidecol #spin{width:48px;height:48px}
   body.sidescore .sidecol #thick{width:60px;height:36px;border-radius:8px}
-  body.sidescore .sidecol #thickRange{display:none}
+  body.sidescore .sidecol #thickRange{display:block;width:84px;margin:0}
   body.sidescore .sidecol .spinlabel{font-size:10px;text-align:center;max-width:none}
   body.sidescore .sidecol .player{flex-direction:column;align-items:center;gap:2px;padding:6px 4px;width:100%;text-align:center}
   body.sidescore .sidecol .player .pinfo{align-items:center}
@@ -278,6 +283,7 @@
   body.mobile.sidescore .sidecol{width:60px;gap:5px}
   body.mobile.sidescore .sidecol #spin{width:36px;height:36px}
   body.mobile.sidescore .sidecol #thick{width:48px;height:28px}
+  body.mobile.sidescore .sidecol #thickRange{width:58px}
   body.mobile.sidescore .sidecol .spinlabel{display:none}
   body.mobile.sidescore .sidecol .player{padding:3px 2px}
   body.mobile.sidescore .sidecol .pname{font-size:10px;max-width:56px}
@@ -1717,6 +1723,8 @@
     state.shot = null;
     if (!s) { updateHUD(); return; }
     for (const b of state.balls) { b.wx = 0; b.wy = 0; b.S = 0; }
+    // 한 번 치고 나면 당점은 중앙으로 초기화 (샷 기록·분석에는 친 당점이 그대로 남음)
+    state.spin = { x: 0, y: 0 }; updateSpinLabel(); drawSpin();
     showShotInfo(s, true);
     if (state.rec) {
       recFrame();
@@ -3524,7 +3532,8 @@
     if (prefs.skin === "blue" || prefs.skin === "wood") state.skin = prefs.skin;
     if (typeof prefs.showPoints === "boolean") state.showPoints = prefs.showPoints;
     if (typeof prefs.elev === "number") state.elev = prefs.elev;
-    setToolbarCollapsed(prefs.tbCollapsed === true, true);
+    // 시작할 때는 항상 당구대 최대 크기(버튼 숨김)로 — '▼ 펼치기'로 언제든 버튼 줄을 열 수 있음
+    setToolbarCollapsed(true, true);
   }
   function savePrefs() {
     if (!prefsReady) return;
