@@ -1789,6 +1789,22 @@
     ctx.restore();
   }
 
+  // 혼자 연습 '다시': 굴러가는 중이어도 바로 멈추고 직전 샷의 배치로 (친 적이 없으면 새로 시작)
+  function soloRetry() {
+    const so = state.solo, bf = so && so.before;
+    if (!bf) { startSolo(state.mode); return; }
+    if (state.shooting || state.strike) abortShot();
+    bf.balls.forEach(function (p) {
+      const b = state.balls.find(function (x) { return x.id === p.id; });
+      if (b) { b.x = p.x; b.y = p.y; b.vx = b.vy = 0; b.wx = b.wy = 0; b.S = 0; }
+    });
+    so.cueId = bf.cueId;
+    state.spin = { x: bf.spin.x, y: bf.spin.y }; state.elev = bf.elev;
+    updateSpinLabel(); drawSpin(); updateElevUI();
+    state.popups = [];
+    state.message = "직전 샷 배치로 다시 · 새 배치는 메뉴 → 혼자 연습";
+    updateSoloBar(); updateHUD();
+  }
   function updateSoloBar() {
     const bar = document.getElementById("soloBar");
     bar.classList.toggle("hidden", !state.solo);
@@ -2052,6 +2068,10 @@
       snd: [{ frame: 0, type: "cue", k: power, x: cue.x }]          // 큐 타격음은 녹화 시작 전에 나므로 직접 기록
     };
     recFrame();
+    if (state.solo) {                          // 혼자 연습 '다시': 이 샷 직전 배치로 되돌리기 위해 기억
+      state.solo.before = { cueId: state.solo.cueId, spin: { x: state.spin.x, y: state.spin.y }, elev: state.elev || 0,
+        balls: state.balls.map(function (b) { return { id: b.id, x: b.x, y: b.y }; }) };
+    }
     state.shooting = true;
     state.message = "";
     updateHUD();
@@ -2980,13 +3000,17 @@
   function drawCueFx() {
     const fx = state.cueFx;
     if (!fx) return;
-    const t = performance.now() - fx.t0, HOLD = 220, FADE = 320;
-    if (t > fx.dur + HOLD + FADE) { state.cueFx = null; return; }
+    // 오른쪽 패널 큐와 같은 타이밍: 앞으로 나감 → 잠깐 멈춤(HOLD) → 원래 자리(공 뒤)로 천천히 돌아옴(BACK)
+    const t = performance.now() - fx.t0, HOLD = 220, BACK = 320;
+    if (t > fx.dur + HOLD + BACK) { state.cueFx = null; return; }
     const ease = fxEase(fx, t);
-    const alpha = t <= fx.dur + HOLD ? 1 : 1 - (t - fx.dur - HOLD) / FADE;
+    const back = t <= fx.dur + HOLD ? 0 : (t - fx.dur - HOLD) / BACK;
+    const far = R - fx.travel * ease, rest = R + 4;
+    const gap = rest + (far - rest) * (1 - back * back);
+    const alpha = back < 0.7 ? 1 : 1 - (back - 0.7) / 0.3;          // 다 돌아올 즈음 살짝 사라짐 (공이 이미 떠났으므로)
     ctx.save();
     ctx.globalAlpha = Math.max(0, alpha);
-    drawCueStick({ cue: fx.cue, dx: fx.dx, dy: fx.dy, power: 0, side: fx.side, gap: R - fx.travel * ease });
+    drawCueStick({ cue: fx.cue, dx: fx.dx, dy: fx.dy, power: 0, side: fx.side, gap: gap });
     ctx.restore();
   }
   // 실물 비율 캐롬 큐 (전장 1420mm, 팁 12mm → 버트 30mm 테이퍼)
@@ -3680,7 +3704,7 @@
   document.getElementById("restart").addEventListener("click", function () {
     if (state.practice) retryPractice();
     else if (state.fh) fhReset();
-    else if (state.solo) startSolo(state.mode);
+    else if (state.solo) soloRetry();
     else newGame(state.mode);
   });
 
