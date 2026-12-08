@@ -1609,6 +1609,31 @@
     if (!f.answered) { f.answered = true; f.total += 1; updateFhBar(); }   // 답 고르기 전에 치면 오답 처리
     updateHUD();
   }
+  // 2쿠션 지점: 3쿠션 점을 2쿠션(단쿠션) 너머로 거울 대칭시킨 점과 1쿠션을 잇는 직선이 단쿠션과 만나는 곳
+  function fhSecondCushion(f) {
+    const X1 = 8 - f.A / 10, X3m = 16 - (8 - f.T / 10);
+    const Y2 = 4 * (8 - X1) / Math.max(0.01, X3m - X1);
+    return sysD(8, Y2, f.fx, f.fy);
+  }
+  // 다이아몬드 연결선 (그림처럼): 장쿠션 다이아몬드끼리 빨간 점선, 단쿠션 다이아몬드끼리 노란 점선
+  function drawDiamondGrid() {
+    const pw = PLAY.x1 - PLAY.x0, ph = PLAY.y1 - PLAY.y0;
+    ctx.save();
+    ctx.lineWidth = 1;
+    ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = "rgba(255,90,80,.55)";
+    for (let i = 1; i < 8; i++) {
+      const x = PLAY.x0 + pw * i / 8;
+      ctx.beginPath(); ctx.moveTo(x, PLAY.y0); ctx.lineTo(x, PLAY.y1); ctx.stroke();
+    }
+    ctx.setLineDash([10, 4, 2, 4]);
+    ctx.strokeStyle = "rgba(255,225,77,.55)";
+    for (let k = 1; k < 4; k++) {
+      const y = PLAY.y0 + ph * k / 4;
+      ctx.beginPath(); ctx.moveTo(PLAY.x0, y); ctx.lineTo(PLAY.x1, y); ctx.stroke();
+    }
+    ctx.restore();
+  }
   function updateFhBar() {
     const bar = document.getElementById("fhBar");
     const f = state.fh;
@@ -1647,11 +1672,16 @@
     }
     const showA = f.kind === "S" || f.answered, showS = f.answered;
     if (f.answered) {
-      // 정답 풀이: 수구수 연장선(빨강) + 예상 경로 1쿠션 → 2쿠션 → 3쿠션(노랑)
+      // 정답 풀이: 수구수 연장선(빨간 점선) + 시스템 경로 수구 → 1쿠션 → 2쿠션 → 3쿠션(노란 실선)
       ctx.setLineDash([5, 4]); ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.moveTo(f.origin.x, f.origin.y); ctx.lineTo(f.c1.x, f.c1.y);
       ctx.strokeStyle = "rgba(255,107,94,.9)"; ctx.stroke();
       ctx.setLineDash([]);
+      const c2 = fhSecondCushion(f);
+      ctx.beginPath(); ctx.moveTo(f.cue.x, f.cue.y); ctx.lineTo(f.c1.x, f.c1.y); ctx.lineTo(c2.x, c2.y); ctx.lineTo(f.tPt.x, f.tPt.y);
+      ctx.lineWidth = 2.2; ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.stroke();
+      ctx.lineWidth = 1.6; ctx.strokeStyle = "#ffe14d"; ctx.stroke();
+      ctx.beginPath(); ctx.arc(c2.x, c2.y, 3.5, 0, Math.PI * 2); ctx.fillStyle = "#ffe14d"; ctx.fill();
     }
     if (showA) mark(f.c1, SYS_COL.A, "1C " + (f.kind === "A" && !f.answered ? "?" : f.A));
     if (showS) mark(f.origin, SYS_COL.S, "수구 " + f.S);
@@ -2481,7 +2511,7 @@
   function drawTable() {
     if (state.skin === "wood") drawTableWood();
     else drawTableBlue();
-    if (state.fh) { drawRailNumbers(state.fh.fx, state.fh.fy); return; }
+    if (state.fh) { drawDiamondGrid(); drawRailNumbers(state.fh.fx, state.fh.fy); return; }
     if (state.showPoints) {
       // 3구·4구 공통: 레일 위 숫자 + 조준 각도별 실시간 계산
       drawRailNumbers(state.sys ? state.sys.flipX : false, state.sys ? state.sys.flipY : false);
