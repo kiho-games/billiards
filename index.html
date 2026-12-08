@@ -256,6 +256,33 @@
   body.mobile.tbcollapsed .topslot #thick{width:46px;height:28px}
   body.mobile.tbcollapsed .topslot .spinlabel{display:none}   /* 휴대폰: 그림만 (당점 글씨는 누르면 큰 원에 표시) */
   body.mobile.tbcollapsed .mid{gap:6px}
+  /* ---------- 점수판 양옆 배치 (버튼 숨김 + 화면 높이가 부족할 때 자동): 윗줄을 없애 당구대 높이 최대 ---------- */
+  .sidecol{display:none}
+  body.sidescore .topbar{display:none}
+  body.sidescore .sidecol{display:flex;flex-direction:column;align-items:center;gap:8px;width:92px;flex:none;min-height:0}
+  body.sidescore #sideL{justify-content:space-between}
+  body.sidescore .sidecol .spinbox,
+  body.sidescore .sidecol .thickbox{flex-direction:column;gap:3px}
+  body.sidescore .sidecol #spin{width:48px;height:48px}
+  body.sidescore .sidecol #thick{width:60px;height:36px;border-radius:8px}
+  body.sidescore .sidecol #thickRange{display:none}
+  body.sidescore .sidecol .spinlabel{font-size:10px;text-align:center;max-width:none}
+  body.sidescore .sidecol .player{flex-direction:column;align-items:center;gap:2px;padding:6px 4px;width:100%;text-align:center}
+  body.sidescore .sidecol .player .pinfo{align-items:center}
+  body.sidescore .sidecol .psub{white-space:normal;line-height:1.25}
+  body.sidescore .sidecol .scorebox{margin:0;flex:none;white-space:nowrap}
+  body.sidescore .sidecol .minibar{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+  body.sidescore .sidecol .minibar .tbtoggle{padding:3px 7px;font-size:11px}
+  body.sidescore #sideR .stroke{flex:1;min-height:0;width:48px}
+  body.sidescore #sideR #strokeTrack{min-height:60px}
+  body.mobile.sidescore .sidecol{width:60px;gap:5px}
+  body.mobile.sidescore .sidecol #spin{width:36px;height:36px}
+  body.mobile.sidescore .sidecol #thick{width:48px;height:28px}
+  body.mobile.sidescore .sidecol .spinlabel{display:none}
+  body.mobile.sidescore .sidecol .player{padding:3px 2px}
+  body.mobile.sidescore .sidecol .pname{font-size:10px;max-width:56px}
+  body.mobile.sidescore .sidecol .psub{font-size:8px}
+  body.mobile.sidescore .sidecol .minibar .tbtoggle{padding:2px 6px;font-size:10px}
   /* ---------- 휴대폰(가로) 전용: 버튼 줄 자동 숨김 + 당구대 최대 ---------- */
   html{-webkit-text-size-adjust:100%;touch-action:manipulation}   /* 버튼 더블탭 확대 방지 */
   body.mobile{
@@ -379,9 +406,11 @@
         <div class="spinhelp">← 왼쪽 · 오른쪽 →<br>조정 시 조준이 자동 회전</div>
       </div>
     </div>
+    <div id="sideL" class="sidecol"></div>
     <div class="tablewrap">
       <canvas id="table"></canvas>
     </div>
+    <div id="sideR" class="sidecol"></div>
     <div class="stroke">
       <div class="stylebadge" id="styleBadge" title="밀고 난 뒤 큐가 계속 나가면 밀어치기, 공에 닿고 멈추면 끊어치기">큐질 자동 인식</div>
       <div id="powerPct">0%</div>
@@ -3335,14 +3364,51 @@
   // 한 화면에 맞추기: 남는 세로 공간만큼 당구대를 최대한 키우고, 넘치면 줄임
   const leftPanelEl = document.querySelector(".leftpanel");
   const strokePanelEl = document.querySelector(".stroke");
+  // 버튼 숨김 모드에서는 '윗줄 점수판'과 '양옆 점수판' 중 당구대가 더 크게 나오는 배치를 자동 선택
   function fitLayout() {
+    const collapsed = document.body.classList.contains("tbcollapsed");
+    if (!collapsed) { setSideScore(false); fitCore(); return; }
+    // 가로로 넘치는 배치(작은 휴대폰에서 윗줄이 화면보다 넓음)는 후보에서 제외
+    const fits = function () { return document.documentElement.scrollWidth <= window.innerWidth + 1; };
+    setSideScore(false); fitCore();
+    const w1 = fits() ? cvs.getBoundingClientRect().width : 0;
+    setSideScore(true); fitCore();
+    const w2 = fits() ? cvs.getBoundingClientRect().width : 0;
+    if (!(w2 > w1 + 4)) { setSideScore(false); fitCore(); }
+  }
+  // 양옆 배치: 왼쪽 = 당점 · 플레이어1 · 작은 버튼, 오른쪽 = 두께 · 플레이어2 · 큐 패널
+  function setSideScore(on) {
+    const body = document.body;
+    if (body.classList.contains("sidescore") === on) return;
+    const sideL = document.getElementById("sideL"), sideR = document.getElementById("sideR");
+    const pl0 = document.getElementById("pl0"), pl1 = document.getElementById("pl1");
+    const mb = document.getElementById("miniBar");
+    const spinBox = document.querySelector(".spinbox"), thickBox = document.querySelector(".thickbox");
+    if (!sideL || !sideR || !pl0 || !pl0.parentNode) return;
+    body.classList.toggle("sidescore", on);
+    if (on) {
+      sideL.appendChild(spinBox); sideL.appendChild(pl0); sideL.appendChild(mb);
+      sideR.appendChild(thickBox); sideR.appendChild(pl1); sideR.appendChild(strokePanelEl);
+    } else {
+      const topbar = document.querySelector(".topbar"), midcol = document.querySelector(".midcol");
+      topbar.insertBefore(pl0, topbar.firstChild); topbar.appendChild(pl1);
+      midcol.insertBefore(mb, midcol.firstChild);
+      playRow.appendChild(strokePanelEl);
+      document.getElementById("topSpinSlot").appendChild(spinBox);
+      document.getElementById("topThickSlot").appendChild(thickBox);
+    }
+  }
+  function fitCore() {
     const bcs = getComputedStyle(document.body);
     const padW = (parseFloat(bcs.paddingLeft) || 0) + (parseFloat(bcs.paddingRight) || 0);
     const pad = padW;                            // body 좌우 padding (휴대폰은 노치 안전 영역 포함)
     const availH = window.innerHeight - (parseFloat(bcs.paddingTop) || 0) - (parseFloat(bcs.paddingBottom) || 0);
     const gap = parseFloat(getComputedStyle(playRow).columnGap) || 8;
-    const side = leftPanelEl.offsetWidth + strokePanelEl.offsetWidth +
-      gap * (leftPanelEl.offsetWidth ? 2 : 1);   // 실제 왼쪽·오른쪽 패널 폭 + 간격 (버튼 숨김 시 왼쪽 패널 없음)
+    let side = 0;                                // 당구대 외 같은 줄에 보이는 패널 폭 + 간격
+    for (const el of Array.from(playRow.children || [])) {
+      if (!el.offsetWidth || (el.classList && el.classList.contains("tablewrap"))) continue;
+      side += el.offsetWidth + gap;
+    }
     leftPanelEl.style.zoom = "";
     // 휴대폰: 윗줄(점수·당점·두께)은 화면 전체 폭을 쓰고, 당구대 줄만 높이에 맞춰 폭 제한
     const box = IS_MOBILE ? playRow : wrapEl;
@@ -3478,6 +3544,7 @@
 
   // 버튼 숨김 모드: 당점·두께 상자를 윗줄로, 안내 문구(#msg)는 당구대 위로 옮김 (이벤트는 그대로 유지)
   function placeTopControls(on) {
+    setSideScore(false);                         // 양옆 배치는 fitLayout에서 다시 결정
     const spinBox = document.querySelector(".spinbox"), thickBox = document.querySelector(".thickbox");
     const msgEl = document.getElementById("msg"), lp = document.querySelector(".leftpanel");
     if (on) {
