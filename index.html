@@ -1049,8 +1049,6 @@
 
   function resetCommon(mode, tableKey) {
     closeReplay();
-    state.lastRec = null;
-    const rb = document.getElementById("replayBtn"); if (rb) rb.disabled = true;
     if (state.mode !== mode || !TARGETS[mode].includes(state.target)) {
       const saved = prefs.targets && prefs.targets[mode];
       state.target = TARGETS[mode].includes(saved) ? saved : DEFAULT_TARGET[mode];
@@ -1059,6 +1057,9 @@
     updateSoloBar();
     state.mode = mode;
     applyTable(tableKey || state.table);
+    // 리플레이는 항상 마지막으로 친 샷: 다시하기·새 판·단계 이동에도 유지 (테이블 크기가 바뀌면 좌표가 안 맞으므로 비움)
+    if (state.lastRec && state.lastRec.table !== state.table) state.lastRec = null;
+    { const rb = document.getElementById("replayBtn"); if (rb) rb.disabled = !state.lastRec; }
     state.turn = 0;
     state.scores = [0, 0];
     state.innings = [1, 0];
@@ -1727,7 +1728,7 @@
     if (state.replay) closeReplay();
     state.rec = {
       balls: state.balls.map(function (b) { return { id: b.id, palette: b.palette, kind: b.kind }; }),
-      cueId: cue.id, mode: state.mode, frames: [], cush: [], hits: [], step: 0,
+      cueId: cue.id, mode: state.mode, table: state.table, frames: [], cush: [], hits: [], step: 0,
       snd: [{ frame: 0, type: "cue", k: power, x: cue.x }]          // 큐 타격음은 녹화 시작 전에 나므로 직접 기록
     };
     recFrame();
