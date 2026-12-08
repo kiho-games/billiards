@@ -78,8 +78,8 @@
     align-items:center;margin-bottom:5px;
   }
   .pinfo{display:flex;flex-direction:column;min-width:0}
-  .psub{font-size:11px;color:var(--muted);white-space:nowrap}
-  .scorebox{margin-left:auto;display:flex;align-items:baseline;gap:4px}
+  .psub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .scorebox{margin-left:auto;display:flex;align-items:baseline;gap:4px;flex:none;white-space:nowrap}
   .scorebox .score{font-size:26px;font-weight:800;margin:0;font-variant-numeric:tabular-nums}
   .target{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
   .player.win{border-color:#e3c341;box-shadow:0 0 0 2px rgba(227,195,65,.35)}
@@ -118,11 +118,11 @@
   .setrow input[type=range]{width:100%;accent-color:var(--accent)}
   .setrow span{color:var(--accent);font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
   .setrow small{grid-column:1/-1;color:var(--muted);font-size:11px;margin-top:-4px}
-  .spinpop{position:fixed;z-index:20;width:260px;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px}
+  .spinpop{position:fixed;z-index:20;width:120px;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px}
   .spinpop.hidden{display:none}
-  #spinBig{width:260px;height:260px;border-radius:50%;background:#f4f1e4;
+  #spinBig{width:120px;height:120px;border-radius:50%;background:#f4f1e4;
     box-shadow:0 12px 40px rgba(0,0,0,.6),0 0 0 3px rgba(76,195,138,.7)}
-  .spinpoplabel{font-size:14px;font-weight:700;color:#fff;background:rgba(0,0,0,.65);padding:3px 10px;border-radius:8px}
+  .spinpoplabel{font-size:14px;font-weight:700;color:#fff;background:rgba(0,0,0,.65);padding:3px 10px;border-radius:8px;white-space:nowrap}
   .resetbtn{margin-top:2px;padding:3px 6px !important;font-size:10px !important;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:8px;
     padding:4px 10px;font-size:11px;cursor:pointer;font-family:inherit}
   .resetbtn:hover{border-color:var(--accent)}
@@ -165,7 +165,7 @@
   .score{font-size:22px;font-weight:700;margin-left:auto}
   .player.p1 .score{margin-left:0;margin-right:auto}
   .mid{display:flex;flex-direction:column;align-items:center;gap:6px}
-  #msg{font-size:13px;color:var(--txt);min-height:18px;text-align:center;max-width:520px}
+  #msg{font-size:13px;color:var(--txt);min-height:18px;text-align:center;max-width:520px;word-break:keep-all;overflow-wrap:anywhere}
   .modes{display:flex;gap:6px}
   .modes button{
     background:var(--panel);color:var(--txt);border:1px solid var(--line);
@@ -177,7 +177,7 @@
   .tablewrap{position:relative;display:flex;justify-content:center;align-items:center}
   /* 샷 클락 (2인 대전) · 공 이동 시간 */
   .clockbox{position:absolute;left:6px;top:4px;z-index:3;display:flex;align-items:center;gap:6px;padding:2px 6px 2px 8px;
-    background:rgba(14,18,23,.88);border:1px solid rgba(255,255,255,.14);border-radius:8px;color:#fff;font-size:12px;pointer-events:auto}
+    background:rgba(14,18,23,.88);border:1px solid rgba(255,255,255,.14);border-radius:8px;color:#fff;font-size:12px;pointer-events:auto;white-space:nowrap}
   .clockbox.hidden,.movetime.hidden{display:none}
   .clockbox #clockTime{font-size:16px;min-width:30px;text-align:right;font-variant-numeric:tabular-nums}
   .clockbar{width:70px;height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}
@@ -188,10 +188,10 @@
   .clockbox button{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:6px;font-size:11px;padding:1px 7px;cursor:pointer}
   .clockbox button:disabled{opacity:.35;cursor:default}
   .movetime{position:absolute;right:6px;top:4px;z-index:3;padding:2px 9px;background:rgba(14,18,23,.85);border:1px solid rgba(255,255,255,.12);
-    border-radius:8px;color:#fff;font-size:12px;font-variant-numeric:tabular-nums;pointer-events:none}
+    border-radius:8px;color:#fff;font-size:12px;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
   .movetime.done{opacity:.6}
   body.mobile .clockbox{font-size:10px;gap:4px;padding:1px 4px 1px 6px} body.mobile .clockbox #clockTime{font-size:13px;min-width:22px}
-  body.mobile .clockbar{width:40px} body.mobile .movetime{font-size:10px;padding:1px 6px}
+  body.mobile .clockbar{display:none} body.mobile .movetime{font-size:10px;padding:1px 6px}
   #table{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair;
     filter:drop-shadow(0 18px 30px rgba(0,0,0,.55))}
   #spec{font-size:11px;color:var(--muted);text-align:center;white-space:nowrap}
@@ -199,7 +199,7 @@
     display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;margin-top:10px;
   }
   .spinbox{display:flex;flex-direction:column;align-items:center;gap:4px}
-  #spin{width:56px;height:56px;     /* 당점 원: 109px의 절반 */border-radius:50%;cursor:pointer;touch-action:none;
+  #spin{width:39px;height:39px;     /* 당점 원 */border-radius:50%;cursor:pointer;touch-action:none;
     background:#f4f1e4;box-shadow:0 4px 12px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.1)}
   .spinlabel{font-size:10px;color:var(--txt);font-weight:600;text-align:center;line-height:1.25;word-break:keep-all}
   .powerwrap{height:12px;background:var(--panel);border:1px solid var(--line);border-radius:99px;overflow:hidden}
@@ -225,7 +225,7 @@
     z-index:3}
   /* 큐를 자르는 상자: 위로 80px 더 열려 있어 밀면 큐가 강도(%) 위로 올라와 보임.
      아래쪽은 트랙 끝에서 잘림 (overflow:hidden 이라 당긴 큐가 페이지 스크롤을 만들지 않음) */
-  #strokeClip{position:absolute;left:-30px;right:-30px;top:-80px;bottom:0;overflow:hidden;pointer-events:none;z-index:1}
+  #strokeClip{position:absolute;left:0;right:0;top:-80px;bottom:0;overflow:hidden;pointer-events:none;z-index:1}   /* 좌우로 넓히면 화면 오른쪽 끝을 넘어 가로 넘침이 생김 */
   #strokeTrack::after{content:"";position:absolute;inset:0;background:var(--panel);border-radius:8px;
     transform-origin:bottom;transform:scaleY(var(--rest,1))}
   #strokeCue{position:absolute;left:50%;top:84px;width:14px;height:calc((100% - 80px) * 1.6);margin-left:-7px;pointer-events:none}
@@ -273,19 +273,20 @@
   body.tbcollapsed .leftpanel{display:none}
   body.tbcollapsed .topslot .spinbox,
   body.tbcollapsed .topslot .thickbox{flex-direction:row;gap:5px}
-  body.tbcollapsed .topslot #spin{width:52px;height:52px}
+  body.tbcollapsed .topslot #spin{width:36px;height:36px}
   body.tbcollapsed .topslot #thick{width:56px;height:34px;border-radius:8px}
   body.tbcollapsed .topslot .thickbox{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:5px;row-gap:2px;align-items:center}
   body.tbcollapsed .topslot #thick{grid-column:1;grid-row:1}
   body.tbcollapsed .topslot #thickRange{grid-column:1;grid-row:2;width:72px;margin:0}
-  body.tbcollapsed .topslot #thickLabel{grid-column:2;grid-row:1 / 3}
+  body.tbcollapsed .topslot #thickLabel{grid-column:2;grid-row:1 / 3;white-space:nowrap}
   body.tbcollapsed .topslot .spinlabel{font-size:10px;text-align:left;max-width:78px}
-  body.tbcollapsed .tablewrap > #msg{position:absolute;top:2px;left:0;right:0;margin:0 auto;width:max-content;z-index:2;
-    max-width:80%;padding:1px 10px;border-radius:7px;background:rgba(14,18,23,.94);border:1px solid rgba(255,255,255,.12);pointer-events:none;
+  /* 왼쪽 샷 클락 · 오른쪽 공 이동 시간과 겹치지 않게 그 폭(--railL/--railR, JS가 매 프레임 계산)만큼 비워 두고 남은 칸 가운데에 */
+  body.tbcollapsed .tablewrap > #msg{position:absolute;top:2px;left:var(--railL,0px);right:var(--railR,0px);margin:0 auto;width:max-content;z-index:2;
+    max-width:min(80%,calc(100% - var(--railL,0px) - var(--railR,0px)));box-sizing:border-box;padding:1px 10px;border-radius:7px;background:rgba(14,18,23,.94);border:1px solid rgba(255,255,255,.12);pointer-events:none;
     font-size:11px;line-height:1.35;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   body.tbcollapsed .tablewrap > #msg:empty{display:none}
   body.fhmode.tbcollapsed .tablewrap > #msg{top:auto;bottom:24%}   /* 파이브앤하프: 레일 숫자를 가리지 않게 테이블 가운데 아래쪽 */
-  body.mobile.tbcollapsed .topslot #spin{width:42px;height:42px}
+  body.mobile.tbcollapsed .topslot #spin{width:29px;height:29px}
   body.mobile.tbcollapsed .topslot #thick{width:46px;height:28px}
   body.mobile.tbcollapsed .topslot .spinlabel{display:none}   /* 휴대폰: 그림만 (당점 글씨는 누르면 큰 원에 표시) */
   body.mobile.tbcollapsed .mid{gap:6px}
@@ -296,7 +297,7 @@
   body.sidescore #sideL{justify-content:space-between}
   body.sidescore .sidecol .spinbox,
   body.sidescore .sidecol .thickbox{flex-direction:column;gap:3px}
-  body.sidescore .sidecol #spin{width:64px;height:64px}
+  body.sidescore .sidecol #spin{width:45px;height:45px}
   body.sidescore .sidecol #thick{width:60px;height:36px;border-radius:8px}
   body.sidescore .sidecol #thickRange{display:block;width:84px;margin:0}
   body.sidescore .sidecol .spinlabel{font-size:10px;text-align:center;max-width:none}
@@ -309,7 +310,7 @@
   body.sidescore #sideR .stroke{flex:1;min-height:0;width:48px}
   body.sidescore #sideR #strokeTrack{min-height:60px}
   body.mobile.sidescore .sidecol{width:60px;gap:5px}
-  body.mobile.sidescore .sidecol #spin{width:48px;height:48px}
+  body.mobile.sidescore .sidecol #spin{width:34px;height:34px}
   body.mobile.sidescore .sidecol #thick{width:48px;height:28px}
   body.mobile.sidescore .sidecol #thickRange{width:58px}
   body.mobile.sidescore .sidecol .spinlabel{display:none}
@@ -1055,11 +1056,11 @@
     state.spin.x = 0; state.spin.y = 0; drawSpin(); updateSpinLabel();
   });
 
-  // ---- 당점 확대: 작은 원을 누르면 큰 원(260px)이 펼쳐지고, 누른 채 끌어서 조절, 손을 떼면 닫힘 ----
+  // ---- 당점 확대: 작은 원을 누르면 큰 원(120px)이 펼쳐지고, 누른 채 끌어서 조절, 손을 떼면 닫힘 ----
   const spinPopEl = document.getElementById("spinPop");
   const spinBig = document.getElementById("spinBig");
   const bctx = spinBig.getContext("2d");
-  const SPIN_BIG = 260;
+  const SPIN_BIG = 120;
   const spinPop = { open: false, sx: 0, sy: 0, x0: 0, y0: 0, closeT: null };
   function openSpinPop(e) {
     const r = spinCvs.getBoundingClientRect();
@@ -2217,8 +2218,8 @@
     cue.wy = dy * v * 2.5 * h * k + ry * v * 2.5 * s * k * sn * PHYS.masseK;
     cue.S = v * 2.5 * s * k * ct;
   }
-  // ---- 당점·큐 높이를 반영한 수구 예상 경로 (점선) ----
-  //   조준 점선(흰색)은 단순 반사 각도, 이 점선은 실제 물리로 미리 굴려 본 경로 → 당점을 옮기면 바뀌는 모습이 보임
+  // ---- 당점·큐 높이를 반영한 수구 예상 경로 (연한 녹색 실선) ----
+  //   조준 점선(흰색)은 단순 반사 각도, 이 선은 실제 물리로 미리 굴려 본 경로 → 당점을 옮기면 바뀌는 모습이 보임
   //   강도: 당기는 중이면 그 강도, 아니면 직전 샷 강도(처음엔 60%)
   const pred = { key: "", pts: null };
   function predictPath(cue, dx, dy) {
@@ -2259,11 +2260,11 @@
     if (!pts || pts.length < 2) return;
     ctx.save();
     ctx.lineCap = "round"; ctx.lineJoin = "round";
-    ctx.setLineDash([0.1, 6]);
+    ctx.setLineDash([]);
     ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
     for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-    ctx.lineWidth = 4.5; ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.stroke();
-    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,190,90,.95)"; ctx.stroke();
+    ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(0,0,0,.3)"; ctx.stroke();
+    ctx.lineWidth = 2; ctx.strokeStyle = "rgba(150,235,150,.85)"; ctx.stroke();
     ctx.restore();
   }
   // opts.follow: 0(끊어) ~ 1(밀어) 스트로크로 인식한 팔로스루 정도 (없으면 stroke.style)
@@ -3507,7 +3508,17 @@
     updateHUD();
   }
   const clockBox = document.getElementById("clockBox"), moveTimeEl = document.getElementById("moveTime");
-  function updateClock() {
+  function updateClock() { updateClockCore(); layoutRail(); }
+  // 버튼 숨김 모드에서 레일 위 안내 문구가 샷 클락 · 공 이동 시간 상자를 덮지 않도록 양쪽 폭을 CSS 변수로 넘김
+  function layoutRail() {
+    const tw = clockBox.parentNode;
+    const L = clockBox.offsetWidth ? clockBox.offsetLeft + clockBox.offsetWidth + 6 : 0;
+    const Rr = moveTimeEl.offsetWidth ? tw.clientWidth - moveTimeEl.offsetLeft + 6 : 0;
+    const l = L + "px", r = Rr + "px";
+    if (tw.style.getPropertyValue("--railL") !== l) tw.style.setProperty("--railL", l);
+    if (tw.style.getPropertyValue("--railR") !== r) tw.style.setProperty("--railR", r);
+  }
+  function updateClockCore() {
     // 화면이 느려도 실제 시간으로 줄도록 (프레임 dt 는 물리용으로 0.05초에서 잘리므로 따로 잼)
     const nowT = performance.now();
     const dt = clock.lastT ? Math.min(1, (nowT - clock.lastT) / 1000) : 0;
@@ -3515,10 +3526,11 @@
     // 공 이동 시간: 굴러가는 동안 실시간, 멈추면 마지막 값을 흐리게
     if (state.shooting && state.shot) {
       moveTimeEl.classList.remove("hidden", "done");
-      moveTimeEl.textContent = "⏱ 공 이동 " + ((performance.now() - state.shot.t0) / 1000).toFixed(1) + "초";
+      const sec = ((performance.now() - state.shot.t0) / 1000).toFixed(1) + "초";
+      moveTimeEl.textContent = (document.body.classList.contains("mobile") ? "⏱ " : "⏱ 공 이동 ") + sec;
     } else if (lastMoveT) {
       moveTimeEl.classList.remove("hidden"); moveTimeEl.classList.add("done");
-      const tx = "지난 샷 공 이동 " + lastMoveT.toFixed(1) + "초";
+      const tx = (document.body.classList.contains("mobile") ? "⏱ " : "지난 샷 공 이동 ") + lastMoveT.toFixed(1) + "초";
       if (moveTimeEl.textContent !== tx) moveTimeEl.textContent = tx;
     } else moveTimeEl.classList.add("hidden");
     // 샷 클락
@@ -4216,6 +4228,7 @@
     const w1 = fits() ? cvs.getBoundingClientRect().width : 0;
     setSideScore(true); fitCore();
     const w2 = fits() ? cvs.getBoundingClientRect().width : 0;
+    if (window.__BILL_TEST__) window.__fitDbg = { w1: w1, w2: w2, sx2: document.documentElement.scrollWidth - window.innerWidth };
     if (!(w2 > w1 + 4)) { setSideScore(false); fitCore(); }
   }
   // 양옆 배치: 왼쪽 = 당점 · 플레이어1 · 작은 버튼, 오른쪽 = 두께 · 플레이어2 · 큐 패널
@@ -4352,7 +4365,7 @@
     window.__bill = { state: state, PHYS: PHYS, PHYS_DEFAULT: PHYS_DEFAULT, aimDir: aimDir, shoot: shoot,
       physicsStep: physicsStep, allStopped: allStopped, endShot: endShot, trackShot: trackShot,
       startPractice: startPractice, STAGES: STAGES, newGame: newGame, stroke: stroke,
-      predictPath: predictPath, startSolo: startSolo, setSoloCue: setSoloCue, startFh: startFh, fhAnswer: fhAnswer, fhNewQuestion: fhNewQuestion, calcSystem: calcSystem, shooterBall: shooterBall,
+      predictPath: predictPath, clock: clock, startSolo: startSolo, setSoloCue: setSoloCue, startFh: startFh, fhAnswer: fhAnswer, fhNewQuestion: fhNewQuestion, calcSystem: calcSystem, shooterBall: shooterBall,
       geo: function () { return { PLAY: PLAY, R: R, TW: TW, TH: TH, SCALE: SCALE }; } };
   }
   // ---------- 설정 저장 / 복원 (localStorage) ----------
