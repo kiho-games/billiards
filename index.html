@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  KIHO 당구 게임 v1.3 · 3구 / 4구 (Carom Billiards)
+  KIHO 당구 게임 v1.4 · 3구 / 4구 (Carom Billiards)
   Copyright (c) 2026 kihochoi <kihochoi.business@gmail.com>. All rights reserved.
 
   본 소스 코드와 게임 기능(물리 엔진, 당점/스핀 시스템, 조준·스트로크 조작 방식,
@@ -24,7 +24,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>KIHO 당구 게임 v1.3</title>
+<title>KIHO 당구 게임 v1.4</title>
 <style>
   :root{
     --bg:#12161c;
@@ -143,6 +143,24 @@
   .menu{position:fixed;inset:0;background:rgba(5,8,12,.78);display:flex;align-items:center;justify-content:center;
     z-index:10;padding:16px;backdrop-filter:blur(3px)}
   .menu.hidden{display:none}
+  /* 릴리즈 노트 창 (메뉴 위에 뜸) */
+  .notesmenu{z-index:12}
+  .notescard{width:min(820px,100%)}
+  .notescard h2 small{font-size:12px;color:var(--muted);font-weight:400}
+  .notesbody{text-align:left}
+  .notesbody details{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--panel)}
+  .notesbody summary{cursor:pointer;padding:10px 14px;font-weight:700;font-size:14px;list-style-position:inside}
+  .notesbody details[open] summary{border-bottom:1px solid var(--line)}
+  .notesbody .relbody{padding:4px 16px 10px}
+  .notesbody h4{margin:12px 0 4px;font-size:13px}
+  .notesbody p{margin:8px 0;font-size:12.5px;color:var(--muted);line-height:1.55}
+  .notesbody ul{margin:4px 0;padding-left:18px}
+  .notesbody li{font-size:12.5px;line-height:1.6;color:#cfd6df;margin:2px 0}
+  .notesbody b{color:var(--txt)}
+  .notesbody code{background:#0e1318;border:1px solid var(--line);padding:0 4px;border-radius:4px;font-size:11.5px}
+  .notesbody a{color:var(--accent)}
+  .ver.link{cursor:pointer}
+  .ver.link:hover{color:var(--txt);border-color:var(--accent)}
   .menucard{background:#161c23;border:1px solid var(--line);border-radius:16px;padding:22px 26px;
     width:min(760px,100%);max-height:100%;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.6)}
   .menucard h2{margin:0 0 14px;text-align:center;font-size:22px}
@@ -491,7 +509,7 @@
 <div class="wrap">
   <div class="header"><div class="appbar">
     <div class="titlerow">
-      <h1 class="apptitle"><span>KIHO</span> 당구 게임 <small class="ver">v1.3</small></h1>
+      <h1 class="apptitle"><span>KIHO</span> 당구 게임 <small class="ver">v1.4</small></h1>
       <button id="tbToggle" class="tbtoggle" title="상단 버튼 줄 접기/펼치기 (H)">▲ 버튼 접기</button>
     </div>
     <div class="toolbar modes">
@@ -637,7 +655,7 @@
   </div>
 
   <div class="copyright">
-    KIHO 당구 게임 v1.3 · © 2026 kihochoi · All rights reserved. 소스 및 기능의 무단 복제·배포·상업적 이용 금지 ·
+    KIHO 당구 게임 v1.4 · © 2026 kihochoi · All rights reserved. 소스 및 기능의 무단 복제·배포·상업적 이용 금지 ·
     문의 <a href="mailto:kihochoi.business@gmail.com">kihochoi.business@gmail.com</a>
   </div>
 </div>
@@ -679,9 +697,200 @@
   </div>
 </div>
 
+<div id="notes" class="menu hidden notesmenu">
+  <div class="menucard notescard">
+    <h2>📋 릴리즈 노트 <small>업데이트 이력</small></h2>
+    <div id="notesBody" class="notesbody">불러오는 중…</div>
+    <button id="notesClose" class="ghostbtn">닫기</button>
+  </div>
+</div>
+<!-- 릴리즈 노트 사본: 웹에서는 RELEASE_NOTES.md 를 직접 읽고, 파일로 열어 읽을 수 없을 때만 이 사본을 씀 (RELEASE_NOTES.md 를 고치면 여기도 같이) -->
+<script type="text/plain" id="releaseNotesMd">
+# 릴리즈 노트 — KIHO 당구 게임
+
+## 2026-12-09 — v1.4
+
+3D 보기와 대회장 분위기의 경기장, 실제 대회용 당구대 모양을 더하고, 상단 버튼과 효과음을 다듬은 업데이트입니다.
+
+### 🧊 3D 보기
+- **보기 버튼(또는 V 키)**으로 *2D → 3D 큐 시점 → 3D 전체 시점* 을 차례로 바꿉니다. 작은 버튼 줄의 **3D** 버튼도 같습니다.
+- **큐 시점**: 실제 선수가 수구 뒤에서 자세를 잡은 눈높이(수구 뒤 약 95cm, 천 위 약 38cm)에서 조준 방향을 바라봅니다. 조준을 돌리면 당구대가 같이 돕니다.
+- **전체 시점**: 당구대 전체와 주변 경기장이 함께 보이는 높이에서 내려다봅니다. 공이 굴러가는 동안과 리플레이는 자동으로 전체 시점이 됩니다.
+- 조작: 한 손가락 끌기 = 시점 돌리기 · 높이(큐 시점에서는 조준도 같이), 두 번 톡 = 기본 시점, 두 손가락 벌리기/모으기 · 마우스 휠 = 가까이 · 멀리, 키보드 +/− · ↑/↓.
+- 3D에서는 샷을 **오른쪽 큐 패널**로 합니다. 공을 누르면 2D와 같이 당점 · 공 옮기기를 할 수 있습니다.
+- 카메라 거리 · 각도는 브라우저에 저장됩니다.
+
+### 🏟️ 3D 경기장
+- 빨간 카펫 바닥과 네 방향 벽: 긴 쪽은 가운데 대회 현수막과 양옆 광고판, 짧은 쪽은 광고판 묶음, 아래는 빨간 LED 띠입니다. (문구 · 로고는 이 게임용으로 지어낸 것)
+- 벽 뒤로 8줄 관중석: 파란 좌석에 명암 있는 얼굴 · 머리 모양 · 옷차림의 관중이 앉아 있습니다.
+- 카메라가 벽 밖으로 나가면 그 벽은 보이지 않아 당구대를 가리지 않습니다.
+
+### 🎱 당구대
+- **테두리 두께를 실제 비율로**: 국제식 대대 바깥 규격에 맞춰 레일을 한쪽 약 135mm(쿠션 윗면 약 50mm)로 넓혔습니다. 공이 맞는 경계는 그대로라 물리와 정답 샷은 같습니다.
+- **블루 천(기본)을 대회용 당구대처럼**: 검은 광택 레일, 바깥 크롬 테, 자개 다이아몬드, 천과 같은 계열의 파란 쿠션, 3D에서는 검은 옆면과 은색 줄.
+- **당구대 모양 5가지** (당구대 선택): 블루 천, 원목·그레이, 청록 천·은줄 받침대, 블루 천·사다리꼴 원목, 그린 천·다리형 원목. 3D 보기에서는 몸통 모양까지 보입니다.
+
+### 🔊 효과음
+- 직접 녹음한 소리로 **공 충돌 · 큐 타격 · 쿠션 소리를 각 3가지씩** 번갈아 냅니다. 시작점을 맞추고 잡음과 낮은 웅웅거림을 걸러, 끝에 다른 충돌음이 섞이던 문제도 없어졌습니다.
+
+### 🖥️ 화면 개선
+- **상단 버튼 줄(버튼 보이기)**을 *경기 · 당구대 · 보기 · 도구* 묶음과 강조된 **메뉴 · 연습** 버튼으로 정리했습니다. 화면 폭에 따라 한 줄 → 두 줄 → 간결형 → 가로로 밀어 보는 한 줄로 바뀝니다.
+- **릴리즈 노트 창**: 메뉴의 *📋 릴리즈 노트* 버튼이나 제목 옆 버전 표시를 누르면 업데이트 이력을 볼 수 있습니다.
+- 점수판 글씨를 다른 버튼과 같은 크기로 맞췄습니다.
+- 버튼 숨김 모드의 **3D** 버튼을 작은 버튼 줄 윗줄로 옮겨, 휴대폰에서도 아래쪽에 가려지지 않습니다.
+- 당점 원을 30% 작게, 누르면 펼쳐지는 큰 당점 원은 120px로 줄였습니다.
+- Five & Half 안내선을 절반 정도 흐리게, 당점 예상 경로는 연한 녹색 작은 점선으로 바꿨습니다.
+
+---
+
+## 2026-12-09 — v1.3
+
+큐 조작을 손에 더 맞게 다듬고, 초크와 삑사리를 더한 업데이트입니다.
+
+### 🎯 조준 · 큐 조작
+- **방향은 큐를 움직일 때만 바뀝니다.** 빈 곳이나 공을 눌러도 조준이 바뀌지 않습니다. (큐 뒷대 · 조준 점선 · 수구 주위를 잡고 옆으로 끌기, ←/→ 키)
+- **조준 점선을 눌러도 큐를 잡습니다.** 옆으로 끌면 점선 끝이 손가락을 따라 돌고, 수구 쪽으로 당기면 당기기가 됩니다.
+- **수구 주위를 잡아도 큐를 잡은 것처럼** 동작합니다. 수구 뒤쪽은 큐와 같이 당기기/돌리기, 옆·앞쪽은 끄는 대로 돌리기입니다.
+- **큐를 잡는 범위를 넓혔습니다.** 큐에서 조금 벗어난 곳(손가락 약 32px · 마우스 약 14px)을 잡아도 잡힙니다.
+- **뒷대 방향 전환이 빨라졌습니다.** 잡은 곳이 수구를 중심으로 손가락을 따라 돕니다. 천천히 끌면 30%만 돌아 정밀하게, Shift 를 누르면 10%만 돕니다.
+- **놓은 큐가 공까지 가는 시간**을 최대 0.3초 → 0.12초로 줄였습니다. 놓자마자 거의 바로 맞습니다.
+- **오른쪽 큐 패널**을 당구대에 바짝 붙이고, 당구대 큐와 같은 굵기 · 길이로 그립니다. 두 큐가 같은 거리만큼 당겨지고, 최대 백스윙도 같습니다.
+- 큐 높이(맛세이)를 올려도 당구대 위 큐가 짧아지지 않고 항상 원래 길이로 보입니다.
+
+### 🎱 초크 · 삑사리
+- **초크 칠하기**: ◼ 버튼(작은 버튼 줄 · 버튼 줄) 또는 C 키. 큐가 살짝 물러나고 초크가 팁을 비틀며 문지르는 모습, 파란 가루, '사각사각' 소리가 납니다. 팁 색은 칠할수록 파랗게, 칠한 뒤 칠수록 가죽색으로 바랩니다.
+- **삑사리**: 초크를 칠한 뒤 3번 치면 초크 버튼이 빨갛게 깜빡이고, 그 다음 샷부터 무작위로 삑사리가 날 수 있습니다. (처음 약 15% → 최대 60%, 당점이 가장자리일수록 잘 남)
+  삑사리가 나면 방향이 4~11° 틀어지고 회전이 거의 걸리지 않습니다. 공이 맞는 세기는 그대로입니다. '삑' 소리와 함께 "삑사리!"가 표시됩니다. (Five & Half 연습에서는 나지 않음)
+
+### 🎯 당점
+- **당점 팝업**: 당점 원을 누르거나 수구(또는 수구 주위)를 탭하면 큰 당점 원이 떠 있습니다. 큰 원에서 원하는 곳을 누르면 당점이 정해지고 팝업이 닫힙니다. 밖을 누르거나 Esc 로 닫을 수 있습니다. (누른 채 끌면 예전처럼 바로 조정)
+
+### 📚 연습
+- 연습 과정 · 혼자 연습에서는 포인트 숫자와 계산 값이 항상 보입니다.
+- **Five & Half 리플레이**에도 친 순간의 계산선을 그려 실제 궤적과 비교할 수 있습니다. (수구수 맞히기는 풀이 선까지)
+
+### 🖥️ 화면 개선
+- 큐 높이 · 두께 슬라이더를 얇은 막대와 가는 손잡이로 바꿨습니다.
+- 두께 아래 슬라이더를 없애고(두께 그림을 좌우로 끌어 조절), 두께 표시를 약 25% 크게 했습니다. 두께 글씨는 표시하지 않습니다.
+- 오른쪽 큐 패널 안내 글씨와 연습 줄 오른쪽 힌트 글씨를 없앴습니다.
+- 블루 천에서 공이 쿠션에 붙으면 천 속으로 들어간 것처럼 보이던 문제를 고쳤습니다. (쿠션 띠 · 경계선 위치)
+- 작은 화면에서 점수판 · 안내 문구 · 버튼 글씨가 겹치거나 잘리던 곳을 정리했습니다. 긴 이름은 단어 단위로 줄바꿈되고, 좁으면 점수가 아랫줄로 내려갑니다. 켜진 버튼 글씨도 또렷하게 보입니다.
+
+---
+
+## 2026-12-08 — v1.2
+
+조준 방향이 실수로 바뀌지 않도록 큐 조작을 다듬은 업데이트입니다.
+
+### 🎯 조준 · 큐 조작
+- **당구대 큐를 잡았을 때 당기기/돌리기 판정**을 손 떨림에 강하게 바꿨습니다. 화면에서 충분히(마우스 8px · 손가락 14px) 움직인 뒤에 정하고, 큐 축과 비스듬한(35~55°) 애매한 움직임은 조금 더 움직여 본 뒤 정합니다. 당기려다 큐가 돌아가는 일이 줄어듭니다.
+- **큐 회전 감도**를 화면 크기 기준으로 맞췄습니다. 휴대폰처럼 당구대가 작아도 같은 손 움직임이면 같은 각도만큼 돕니다. 천천히 움직이면 더 정밀하게, 빠르게 쓸면 크게 돕니다.
+- **빈 곳을 끌어 조준할 때** 수구 바로 옆에서는 방향을 바꾸지 않습니다. 손가락이 조금만 움직여도 방향이 크게 튀던 문제가 없어집니다.
+
+### 🖥️ 화면 개선
+- 안내 문구가 넘칠 때도 샷 클락 · 공 이동 시간과 겹치지 않고 끝을 …로 줄여 보여 줍니다. 점수(0 / 20), 두께 표시가 중간에 줄바꿈되지 않습니다.
+
+---
+
+## 2026-12-08 — v1.1
+
+3쿠션 시스템 연습(Five & Half System)과 2인 대전용 샷 클락이 추가되고, 큐를 치는 손맛과 당점 조작을 다듬은 업데이트입니다.
+
+### ✨ 새 기능
+- **Five & Half System 연습** (메뉴 → Five & Half System, *수구수 − 1쿠션수 = 3쿠션수*)
+  - **Cue Ball Number Quiz**: 1쿠션 조준점이 주어지면 수구(큐볼) 수를 맞히는 퀴즈
+  - **Five & Half System**: 자유롭게 조준하면 다이아몬드 연결선, 수구→1·2·3쿠션 경로선과 계산 값을 실시간으로 보여 줍니다. 직접 쳐서 맞는지 확인할 수 있고, 공이 굴러가는 동안에는 친 순간의 선이 흐리게 남습니다.
+- **샷 클락 (2인 대전)**: 설정 → 경기 시간에서 *20초·타임아웃 1회 / 33초·1회 / 44초·2회* 중에서 고릅니다. 공이 모두 멈추고 차례가 오면 시간이 줄어들고, **타임아웃** 버튼을 누르면 이번 샷 시간을 한 번 더 받습니다. 0초가 되면 시간 초과로 차례가 넘어갑니다.
+- **공 이동 시간 표시**: 친 공이 멈출 때까지 걸린 시간과 지난 샷의 이동 시간을 보여 줍니다.
+- **당점 예상 경로**: 당점이나 큐 높이를 바꾸면 실제 물리로 미리 굴려 본 수구 경로를 **연한 녹색 선**으로 보여 줍니다. (연습 모드에서만, 대전에서는 숨김)
+
+### 🎱 큐 · 물리
+- **큐 조작 변경**: 당겼다 **놓으면 밀어치기**, 당겼다 **직접 밀면 끊어치기**
+- 놓은 큐가 가속하며 공까지 나간 뒤 맞히고, 맞힌 속도 그대로 이어서 감속하는 팔로스루. 큐 속도와 팔로스루 거리는 강도에 비례합니다.
+- 당구대 큐로 쳐도 오른쪽 큐 패널이 같이 당겨지고 나갑니다. 당구대 큐는 제자리로 돌아오면서 사라집니다.
+- 공이 구르는 모습, 속도에 따른 쿠션 반발·회전을 더 자연스럽게 다듬었습니다.
+
+### 🎯 당점 · 큐 높이
+- 당점은 **실제로 칠 수 있는 영역**(공 반지름의 절반, 그 밖은 미스큐)까지만 고를 수 있습니다. 당점 원에는 이 영역을 확대해서 보여 줍니다.
+- 당점 원을 30% 작게, 누르면 펼쳐지는 큰 원은 260px → 120px로 줄였습니다. 손가락을 조금만 움직여도 끝까지 갑니다.
+- **큐 높이(맛세이)는 샷 후에도 유지**됩니다. (당점은 이전처럼 중앙으로 돌아감) 버튼 숨김 모드에서도 큐 높이를 설정할 수 있습니다.
+
+### 📚 연습
+- 연습 과정에서 옮긴 공 배치를 단계별로 저장합니다. 새로 고침해도 유지됩니다.
+- 공이 굴러가는 중에도 **다시**를 누르면 바로 직전 샷 배치로 돌아갑니다. (연습 과정 · 혼자 연습)
+- 리플레이는 다시 하기, 새 판, 단계 이동 뒤에도 항상 마지막으로 친 샷을 보여 줍니다.
+
+### 🖥️ 화면 개선
+- 버튼 숨김 모드에서 레일 위 안내 문구가 샷 클락 · 공 이동 시간 상자를 덮지 않습니다.
+- 휴대폰에서는 시간 표시를 짧게(⏱ 초) 보여 주고, 글자가 줄바꿈되거나 칸을 넘치던 곳을 정리했습니다.
+
+### 🐞 버그 수정
+- 오른쪽 큐 패널 때문에 페이지가 스크롤되던 문제를 고쳤습니다.
+
+---
+
+## 2026-12-08 업데이트 (v1.0)
+
+휴대폰(아이폰)에서도 크게, 편하게 칠 수 있도록 화면과 조작을 다듬은 업데이트입니다.
+
+### ✨ 새 기능
+- **홈 화면 앱으로 실행**: 사파리 **공유 → 홈 화면에 추가** 후 아이콘으로 열면 주소창 없이 전체 화면으로 실행됩니다. (앱 아이콘 추가)
+- **세로 화면 안내**: 휴대폰을 세로로 들면 "가로로 돌려 주세요" 안내가 나옵니다. "세로로 그냥 볼게요"로 닫을 수 있습니다.
+- **큐 팔로스루 연출**: 샷을 하면 큐가 공이 있던 자리를 지나 천천히 앞으로 나갔다가 사라집니다. 밀어치기는 길게, 끊어치기는 짧게 나갑니다.
+- **오른쪽 큐 패널도 앞으로 나감**: 밀면 큐가 트랙 위로 올라와 강도(%) 위에 겹쳐 보이고, 샷 후 제자리로 돌아옵니다.
+- **당점·큐 높이 자동 초기화**: 한 번 치고 공이 멈추면 당점은 중앙, 큐 높이(맛세이)는 0°로 돌아갑니다. 샷 분석에는 실제로 친 값이 그대로 남습니다.
+
+### 🖥️ 화면 개선
+- **항상 당구대 최대 크기로 시작**합니다. (버튼 숨김 모드, ▼ 버튼으로 버튼 줄 열기)
+- 버튼 숨김 모드에서 **당점·두께는 위쪽**, **점수판은 당구대 양옆**으로 옮겨 당구대가 화면 높이를 모두 씁니다.
+  화면 비율에 따라 당구대가 더 크게 나오는 배치(윗줄 / 양옆)를 자동으로 고릅니다.
+- 휴대폰 가로 화면에 맞춘 전용 배치: 노치 안전 영역 반영, 버튼 더블탭 확대 방지
+  - 아이폰 13 가로 기준 당구대 너비 **346px → 606px**
+- 버튼 숨김 모드에서도 **두께 미세조정 바**를 표시합니다.
+- 작은 버튼을 같은 크기의 아이콘(▼ ☰ ↺ ⛶ ▶)으로 정렬했습니다. 리플레이 중에는 ✕(닫기)로 바뀝니다.
+- 당구대 위 안내 문구가 흐리거나 레일 점이 비치던 문제, 점수판의 어색한 줄바꿈을 고쳤습니다.
+
+### 🐞 버그 수정
+- **아이폰에서 소리가 나지 않던 문제**를 고쳤습니다. (첫 터치 때 소리를 켜 둠)
+- **터치로 당구대 위 큐가 잘 안 잡히던 문제**: 손가락으로 잡을 수 있는 범위를 큐 좌우 약 9px → 22px로 넓혔습니다. 살짝 빗나가도 조준이 돌아가지 않습니다.
+
+### ℹ️ 알아 두기
+- 아이폰은 무음 스위치가 켜져 있으면 소리가 나지 않습니다.
+- 웹 주소: https://kiho-games.github.io/billiards/ (GitHub Pages 설정 후 접속 가능)
+
+---
+
+## 2026-12-07 — v1.0 첫 공개
+
+브라우저에서 바로 즐기는 3구·4구 당구 연습 게임. `index.html` 파일 하나로 실행됩니다.
+
+### 🎱 플레이
+- 3구·4구 **2인 대전** (목표 점수, 이닝·AVG·하이런 기록)
+- 국제식 대대 / 국제식 중대 / 국내식 중대 규격, 블루 천 / 원목·그레이 스킨
+- 실제에 가까운 물리: 미끄러짐→구름 마찰, 쿠션 반발과 마찰, 공끼리 스로우
+- **당점**(상하좌우 회전)과 **큐 높이(맛세이)** 에 따라 반사각·휘어짐이 달라짐
+- 당구대 위 큐를 잡고 **당겼다 밀어서** 치기 / 옆으로 끌어 각도 조정 (←/→ 0.1° 미세 회전)
+- 오른쪽 큐 패널로도 샷 가능, 미는 속도로 **끊어치기·밀어치기 자동 인식**
+- 당점 원을 누르면 크게 펼쳐져 정밀하게 조절
+- **두께** 표시와 조절, 회전이 보이는 **점공**
+- 직접 녹음한 실제 당구 소리 (큐 타격음, 공 충돌음, 쿠션음 — 잡음 제거)
+
+### 📚 연습
+- **연습 과정 60문제**: 3구·4구 × 초급·중급·고급 × 각 10단계, 모두 풀 수 있는지 검증 완료, 💡 정답 샷 보기
+- **혼자 연습**: 아무 공이나 수구로 선택, 공 배치 저장·불러오기, 성공률 기록
+- **리플레이 분석**: 직전 샷의 궤적·각도·포인트 계산을 소리와 함께 1회 재생
+- **포인트 숫자**: 레일 포인트 표시와 겨냥 각도에 따른 계산 값 (3구·4구 동일)
+
+### ⚙️ 편의
+- 물리 값, 효과음(공 충돌음·쿠션음 크기) 설정을 브라우저에 자동 저장
+- 전체 화면, 버튼 줄 접기, 창 크기를 바꿔도 선명한 화면
+
+© 2026 kihochoi · 문의 kihochoi.business@gmail.com
+</script>
+
 <div id="menu" class="menu">
   <div class="menucard">
-    <h2><span>KIHO</span> 당구 게임 <small class="ver">v1.3</small></h2>
+    <h2><span>KIHO</span> 당구 게임 <small class="ver">v1.4</small></h2>
     <div class="menusec">
       <div class="menutitle">2인 대전</div>
       <div class="menurow">
@@ -713,20 +922,21 @@
       <div class="lvtabs" id="lv4"></div>
       <div class="stagegrid" id="grid4"></div>
     </div>
+    <button id="notesBtn" class="ghostbtn">📋 릴리즈 노트 · 업데이트 이력</button>
     <button id="menuClose" class="ghostbtn">닫기</button>
   </div>
 </div>
 
 <script>
 /*!
- * KIHO 당구 게임 v1.3 · 3구 / 4구 (Carom Billiards)
+ * KIHO 당구 게임 v1.4 · 3구 / 4구 (Carom Billiards)
  * Copyright (c) 2026 kihochoi <kihochoi.business@gmail.com>. All rights reserved.
  * Unauthorized copying, modification, distribution or commercial use of this
  * source code and its features is strictly prohibited without prior written permission.
  */
 (function(){
   "use strict";
-  const APP_VERSION = "1.3";             // KIHO 당구 게임 버전
+  const APP_VERSION = "1.4";             // KIHO 당구 게임 버전
 
   // ---- 당구대 규격 (내경 mm, 공 지름 mm, 쿠션 높이 mm) ----
   const TABLES = {
@@ -5461,6 +5671,68 @@
   }
   document.getElementById("menuBtn").addEventListener("click", showMenu);
   document.getElementById("menuClose").addEventListener("click", hideMenu);
+
+  // ---- 릴리즈 노트 창: 버전별로 접고 펴기 (가장 최근 버전만 펼침) ----
+  function mdToHtml(md) {
+    const esc = function (t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+    const inline = function (t) {
+      return esc(t).replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+        .replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\*)/g, "$1<i>$2</i>")
+        .replace(/(https?:\/\/[^\s<)]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+    };
+    let out = "", depth = 0, inRel = false, first = true, lastLi = false;
+    const closeLists = function (to) { while (depth > to) { out += "</li></ul>"; depth--; } if (to === 0) lastLi = false; };
+    md.split(/\r?\n/).forEach(function (line) {
+      const li = /^(\s*)- (.*)$/.exec(line);
+      if (/^# /.test(line)) return;                                   // 문서 제목은 창 제목으로 대신
+      if (/^## /.test(line)) {
+        closeLists(0);
+        if (inRel) out += "</div></details>";
+        out += "<details" + (first ? " open" : "") + "><summary>" + inline(line.slice(3)) + "</summary><div class=\"relbody\">";
+        inRel = true; first = false; return;
+      }
+      if (/^### /.test(line)) { closeLists(0); out += "<h4>" + inline(line.slice(4)) + "</h4>"; return; }
+      if (/^---\s*$/.test(line) || !line.trim()) { closeLists(0); return; }
+      if (li) {
+        const lv = li[1].length >= 2 ? 2 : 1;
+        if (lv > depth) { out += "<ul><li>"; depth++; while (depth < lv) { out += "<ul><li>"; depth++; } }
+        else { closeLists(lv); out += "</li><li>"; }
+        out += inline(li[2]); lastLi = true; return;
+      }
+      if (lastLi && /^\s+\S/.test(line)) { out += "<br>" + inline(line.trim()); return; }   // 항목에 이어지는 줄
+      closeLists(0);
+      out += "<p>" + inline(line) + "</p>";
+    });
+    closeLists(0);
+    if (inRel) out += "</div></details>";
+    return out;
+  }
+  const notesEl = document.getElementById("notes");
+  let notesLoaded = false;
+  function showNotes() {
+    notesEl.classList.remove("hidden");
+    if (notesLoaded) return;
+    const body = document.getElementById("notesBody");
+    const fallback = function () { body.innerHTML = mdToHtml(document.getElementById("releaseNotesMd").textContent); notesLoaded = true; };
+    if (location.protocol === "http:" || location.protocol === "https:") {
+      fetch("RELEASE_NOTES.md", { cache: "no-cache" })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (t) { body.innerHTML = mdToHtml(t); notesLoaded = true; })
+        .catch(fallback);
+    } else fallback();
+  }
+  function hideNotes() { notesEl.classList.add("hidden"); }
+  document.getElementById("notesBtn").addEventListener("click", showNotes);
+  document.getElementById("notesClose").addEventListener("click", hideNotes);
+  notesEl.addEventListener("click", function (e) { if (e.target === notesEl) hideNotes(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !notesEl.classList.contains("hidden")) { hideNotes(); e.stopImmediatePropagation(); }
+  }, true);
+  document.querySelectorAll(".ver").forEach(function (v) {         // 버전 표시를 누르면 릴리즈 노트
+    v.classList.add("link"); v.title = "릴리즈 노트 보기";
+    v.addEventListener("click", function (e) { e.stopPropagation(); showNotes(); });
+  });
   menuEl.addEventListener("click", function (e) { if (e.target === menuEl) hideMenu(); });
   document.querySelectorAll(".menu button[data-fh]").forEach(function (b) {
     b.addEventListener("click", function () { startFh(b.dataset.fh); });
