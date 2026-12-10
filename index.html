@@ -2792,11 +2792,20 @@
     try {
       launchBall(c, dx, dy, PHYS.maxV * power, FOLLOW_RELEASE, "follow");
       let cush = 0;
+      const touch = (2 * R + 0.6) * (2 * R + 0.6);
       for (let i = 1; i <= 240 * 5; i++) {
         const pvx = c.vx, pvy = c.vy;
         physicsStep(1 / 240);
-        if (Math.sign(c.vx) !== Math.sign(pvx) && (c.x <= PLAY.x0 + R + 0.5 || c.x >= PLAY.x1 - R - 0.5)) cush++;
-        if (Math.sign(c.vy) !== Math.sign(pvy) && (c.y <= PLAY.y0 + R + 0.5 || c.y >= PLAY.y1 - R - 0.5)) cush++;
+        let wall = false;
+        if (Math.sign(c.vx) !== Math.sign(pvx) && (c.x <= PLAY.x0 + R + 0.5 || c.x >= PLAY.x1 - R - 0.5)) { cush++; wall = true; }
+        if (Math.sign(c.vy) !== Math.sign(pvy) && (c.y <= PLAY.y0 + R + 0.5 || c.y >= PLAY.y1 - R - 0.5)) { cush++; wall = true; }
+        if (pts.hitIdx === undefined) {                                    // 첫 공에 맞은 자리 (그 뒤 수구 이동선용)
+          for (const b of copies) {
+            if (b === c) continue;
+            const ex = b.x - c.x, ey = b.y - c.y;
+            if (ex * ex + ey * ey <= touch) { pts.push([c.x, c.y]); pts.hitIdx = pts.length - 1; break; }
+          }
+        } else if (wall && pts.hitCush === undefined) { pts.push([c.x, c.y]); pts.hitCush = pts.length - 1; }   // 맞은 뒤 첫 쿠션
         if (i % 3 === 0) pts.push([c.x, c.y]);
         if (cush >= 5 || (c.vx === 0 && c.vy === 0)) { pts.push([c.x, c.y]); break; }
       }
@@ -3523,15 +3532,18 @@
     const b = info.ball, cue = shooterBall();
     if (!cue) return;
     const ao = aimOffsetTo(cue, b), off = ao.off;
-    // 맞는 순간 수구 자리(고스트 공): 흰 점선 원 — 목적구와 겹치는 만큼이 두께
+    // 맞는 순간 수구 자리(고스트 공): 반투명한 수구 — 목적구와 겹치는 만큼이 두께
     if (Math.abs(off) < 2 * R && ao.proj > 0) {
       const t = ao.proj - Math.sqrt(4 * R * R - off * off);
       const gx = cue.x + aimDir.x * t, gy = cue.y + aimDir.y * t, gp = P(gx, gy), gr = S(gx, gy);
+      ctx.save();                                // 수구를 반투명하게 (그 자리에 실제 수구가 비쳐 보이듯)
+      ctx.globalAlpha = 0.45;
+      ctx.translate(gp.x, gp.y); ctx.scale(gr / R, gr / R);
+      drawBall(Object.assign({}, cue, { x: 0, y: 0, noShadow: true }));
+      ctx.restore();
       ctx.save();
       ctx.beginPath(); ctx.arc(gp.x, gp.y, gr, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fill();
-      ctx.setLineDash([Math.max(2, gr * 0.35), Math.max(2, gr * 0.25)]);
-      ctx.lineWidth = Math.max(1.2, gr * 0.12); ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.stroke();
+      ctx.lineWidth = Math.max(1, gr * 0.08); ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.stroke();
       ctx.restore();
     }
     const a0 = Math.max(-R, -R - off), a1 = Math.min(R, R - off);          // 목적구 중심 기준, 옆(n) 방향 구간
@@ -4072,7 +4084,33 @@
     ctx.fill();
     ctx.restore();
 
+    drawAfterHit(a);
     drawCueStick(a);
+  }
+  // 공에 맞은 뒤 수구가 가는 길: 실제 물리로 미리 굴려 본 경로에서 '첫 공에 맞은 자리 → 맞은 뒤 첫 쿠션'까지 (당점 · 두께 · 강도 반영)
+  function drawAfterHit(a) {
+    const pts = predictPath(a.cue, a.dx, a.dy);
+    if (!pts || pts.hitIdx === undefined) return;
+    const end = pts.hitCush !== undefined ? pts.hitCush : pts.length - 1;
+    if (end - pts.hitIdx < 1) return;
+    ctx.save();
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.moveTo(pts[pts.hitIdx][0], pts[pts.hitIdx][1]);
+    for (let i = pts.hitIdx + 1; i <= end; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.lineWidth = 3.2; ctx.strokeStyle = "rgba(0,0,0,.3)"; ctx.stroke();
+    ctx.lineWidth = 1.8; ctx.strokeStyle = "rgba(140,220,255,.9)"; ctx.stroke();   // 연한 하늘색 (조준선 흰색 · 예상 경로 녹색과 구분)
+    // 끝에 작은 화살표
+    const p1 = pts[end], p0 = pts[Math.max(pts.hitIdx, end - 2)];
+    const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+    if (L > 0.5) {
+      const ux = (p1[0] - p0[0]) / L, uy = (p1[1] - p0[1]) / L;
+      ctx.setLineDash([]); ctx.fillStyle = "rgba(140,220,255,.95)";
+      ctx.beginPath(); ctx.moveTo(p1[0] + ux * 6, p1[1] + uy * 6);
+      ctx.lineTo(p1[0] - uy * 4.5 - ux * 3, p1[1] + ux * 4.5 - uy * 3); ctx.lineTo(p1[0] + uy * 4.5 - ux * 3, p1[1] - ux * 4.5 - uy * 3);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
   }
 
   // 샷 직후 큐 팔로스루: 공에 닿은 자리(gap = R)에서 travel 만큼 감속하며 전진 → 잠깐 멈춤 → 사라짐
@@ -6165,9 +6203,11 @@
     requestAnimationFrame(loop);
   }
   let lastDraw = 0, lastInput = 0;
-  ["pointerdown", "pointermove", "wheel", "keydown", "touchmove"].forEach(function (ev) {
+  ["pointerdown", "pointermove", "wheel", "keydown", "touchmove", "resize"].forEach(function (ev) {
     window.addEventListener(ev, function () { lastInput = performance.now(); }, { capture: true, passive: true });
   });
+  // 당구대 캔버스 크기가 바뀌면(창 · 배치 · 전체 화면) 바로 다시 그림 — 3D 그림과 공 위치가 어긋나지 않게
+  if (window.ResizeObserver) new ResizeObserver(function () { lastInput = performance.now(); }).observe(cvs);
   function idle3D(now) {
     if (now - lastInput < 1500) return false;                                  // 방금 조작함
     if (state.shooting || state.strike || state.replay || state.cueFx || sk.active || place.ball) return false;
