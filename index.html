@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  KIHO 당구 게임 v1.4 · 3구 / 4구 (Carom Billiards)
+  KIHO 당구 게임 v1.5 · 3구 / 4구 (Carom Billiards)
   Copyright (c) 2026 kihochoi <kihochoi.business@gmail.com>. All rights reserved.
 
   본 소스 코드와 게임 기능(물리 엔진, 당점/스핀 시스템, 조준·스트로크 조작 방식,
@@ -24,7 +24,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>KIHO 당구 게임 v1.4</title>
+<title>KIHO 당구 게임 v1.5</title>
 <style>
   :root{
     --bg:#12161c;
@@ -230,10 +230,16 @@
   .setrow small{grid-column:1/-1;color:var(--muted);font-size:11px;margin-top:-4px}
   .spinpop{position:fixed;z-index:20;width:120px;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px}
   .spinpop.hidden{display:none}
-  .spinpop.sticky{pointer-events:auto}
-  .spinpop.sticky #spinBig{touch-action:none;cursor:crosshair}
   #spinBig{width:120px;height:120px;border-radius:50%;background:#f4f1e4;
     box-shadow:0 12px 40px rgba(0,0,0,.6),0 0 0 3px rgba(76,195,138,.7)}
+  /* 당점 설정 팝업(열어 둔 채): 큰 원 120px · 화면 아무 곳이나 끌어서 조절 (원을 누르면 그 자리로) · 끌지 않고 톡 누르면 닫힘 */
+  .spinmodal{position:fixed;inset:0;z-index:25;background:transparent;touch-action:none;cursor:move;user-select:none;-webkit-user-select:none}
+  .spinmodal.hidden{display:none}
+  .spinmodalbox{position:fixed;width:120px;display:flex;flex-direction:column;align-items:center;gap:6px}
+  #spinModalCvs{width:120px;height:120px;border-radius:50%;background:#f4f1e4;cursor:crosshair;
+    box-shadow:0 12px 40px rgba(0,0,0,.6),0 0 0 3px rgba(76,195,138,.7)}
+  .spinmodalbox button{height:24px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:rgba(18,24,32,.9);color:var(--txt);
+    font-family:inherit;font-size:11px;font-weight:700;cursor:pointer}
   .spinpoplabel{font-size:14px;font-weight:700;color:#fff;background:rgba(0,0,0,.65);padding:3px 10px;border-radius:8px;white-space:nowrap}
   .resetbtn{margin-top:2px;padding:3px 6px !important;font-size:10px !important;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:8px;
     padding:4px 10px;font-size:11px;cursor:pointer;font-family:inherit}
@@ -312,7 +318,7 @@
     display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;margin-top:10px;
   }
   .spinbox{display:flex;flex-direction:column;align-items:center;gap:4px}
-  #spin{width:39px;height:39px;     /* 당점 원 */border-radius:50%;cursor:pointer;touch-action:none;
+  #spin{width:49px;height:49px;     /* 당점 원 */border-radius:50%;cursor:pointer;touch-action:none;
     background:#f4f1e4;box-shadow:0 4px 12px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.1)}
   .spinlabel{font-size:10px;color:var(--txt);font-weight:600;text-align:center;line-height:1.25;word-break:keep-all}
   .powerwrap{height:12px;background:var(--panel);border:1px solid var(--line);border-radius:99px;overflow:hidden}
@@ -386,7 +392,7 @@
   body.tbcollapsed .leftpanel{display:none}
   body.tbcollapsed .topslot .spinbox,
   body.tbcollapsed .topslot .thickbox{flex-direction:row;gap:5px}
-  body.tbcollapsed .topslot #spin{width:36px;height:36px}
+  body.tbcollapsed .topslot #spin{width:45px;height:45px}
   body.tbcollapsed .topslot #thick{width:70px;height:43px;border-radius:9px}
   body.tbcollapsed .topslot .thickbox{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:5px;row-gap:2px;align-items:center}
   body.tbcollapsed .topslot #thick{grid-column:1;grid-row:1}
@@ -399,7 +405,7 @@
     font-size:11px;line-height:1.35;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   body.tbcollapsed .tablewrap > #msg:empty{display:none}
   body.fhmode.tbcollapsed .tablewrap > #msg{top:auto;bottom:24%}   /* 파이브앤하프: 레일 숫자를 가리지 않게 테이블 가운데 아래쪽 */
-  body.mobile.tbcollapsed .topslot #spin{width:29px;height:29px}
+  body.mobile.tbcollapsed .topslot #spin{width:36px;height:36px}
   body.mobile.tbcollapsed .topslot #thick{width:58px;height:36px}
   body.mobile.tbcollapsed .topslot .spinlabel{display:none}   /* 휴대폰: 그림만 (당점 글씨는 누르면 큰 원에 표시) */
   body.mobile.tbcollapsed .mid{gap:6px}
@@ -410,7 +416,7 @@
   body.sidescore #sideL{justify-content:space-between}
   body.sidescore .sidecol .spinbox,
   body.sidescore .sidecol .thickbox{flex-direction:column;gap:3px}
-  body.sidescore .sidecol #spin{width:45px;height:45px}
+  body.sidescore .sidecol #spin{width:56px;height:56px}
   body.sidescore .sidecol #thick{width:76px;height:47px;border-radius:9px}
   body.sidescore .sidecol #thickRange{display:block;width:84px;margin:0}
   body.sidescore .sidecol .spinlabel{font-size:10px;text-align:center;max-width:none}
@@ -423,7 +429,7 @@
   body.sidescore #sideR .stroke{flex:1;min-height:0;width:48px}
   body.sidescore #sideR #strokeTrack{min-height:60px}
   body.mobile.sidescore .sidecol{width:60px;gap:5px}
-  body.mobile.sidescore .sidecol #spin{width:34px;height:34px}
+  body.mobile.sidescore .sidecol #spin{width:43px;height:43px}
   body.mobile.sidescore .sidecol #thick{width:56px;height:35px}
   body.mobile.sidescore .sidecol #thickRange{width:58px}
   body.mobile.sidescore .sidecol .spinlabel{display:none}
@@ -509,7 +515,7 @@
 <div class="wrap">
   <div class="header"><div class="appbar">
     <div class="titlerow">
-      <h1 class="apptitle"><span>KIHO</span> 당구 게임 <small class="ver">v1.4</small></h1>
+      <h1 class="apptitle"><span>KIHO</span> 당구 게임 <small class="ver">v1.5</small></h1>
       <button id="tbToggle" class="tbtoggle" title="상단 버튼 줄 접기/펼치기 (H)">▲ 버튼 접기</button>
     </div>
     <div class="toolbar modes">
@@ -655,7 +661,7 @@
   </div>
 
   <div class="copyright">
-    KIHO 당구 게임 v1.4 · © 2026 kihochoi · All rights reserved. 소스 및 기능의 무단 복제·배포·상업적 이용 금지 ·
+    KIHO 당구 게임 v1.5 · © 2026 kihochoi · All rights reserved. 소스 및 기능의 무단 복제·배포·상업적 이용 금지 ·
     문의 <a href="mailto:kihochoi.business@gmail.com">kihochoi.business@gmail.com</a>
   </div>
 </div>
@@ -663,6 +669,14 @@
 <div id="spinPop" class="spinpop hidden">
   <canvas id="spinBig"></canvas>
   <div id="spinPopLabel" class="spinpoplabel"></div>
+</div>
+
+<div id="spinModal" class="spinmodal hidden" role="dialog" aria-label="당점 설정">
+  <div id="spinModalBox" class="spinmodalbox">
+    <canvas id="spinModalCvs"></canvas>
+    <div id="spinModalLabel" class="spinpoplabel"></div>
+    <button id="spinModalReset" type="button">중앙</button>
+  </div>
 </div>
 
 <div id="settings" class="menu hidden">
@@ -707,6 +721,31 @@
 <!-- 릴리즈 노트 사본: 웹에서는 RELEASE_NOTES.md 를 직접 읽고, 파일로 열어 읽을 수 없을 때만 이 사본을 씀 (RELEASE_NOTES.md 를 고치면 여기도 같이) -->
 <script type="text/plain" id="releaseNotesMd">
 # 릴리즈 노트 — KIHO 당구 게임
+
+## 2026-12-10 — v1.5
+
+3D 보기를 기본으로 하고, 당점 · 두께 조작을 손보며, 4구 혼자 연습에 공 모으기 가이드를 더한 업데이트입니다.
+
+### 🧊 3D 기본 · 가볍게
+- 게임을 열면 **3D 큐 시점**으로 시작합니다. 예전 기본값(2D)으로 저장된 설정은 한 번만 무시하고, 그 뒤로는 고른 보기(2D · 3D)를 기억합니다. WebGL을 못 쓰는 브라우저는 2D로 시작합니다.
+- **3D에서 CPU를 덜 씁니다**: 조작이 없고 공이 멈춰 있으면 화면을 초당 약 8번만 새로 그리고(조작 · 샷 · 리플레이 중에는 그대로 부드럽게), 경기장 · 당구대 몸통 모양은 시점이 바뀔 때만 다시 계산하며, 당구대 그림 크기 상한을 2048픽셀로 낮췄습니다.
+
+### 🎯 당점 설정
+- 당점 원을 **25% 크게** 했습니다.
+- 당점 원이나 수구를 톡 누르면(혼자 연습에서 **수구를 고를 때**도) 당점 원 옆에 큰 당점 원이 열린 채로 뜹니다.
+- **화면 아무 곳이나 누른 채 끌면** 그만큼 당점이 움직입니다. 손가락이 점을 가리지 않습니다. 큰 원을 누르면 그 자리로 정해지고, **중앙** 버튼으로 가운데로 돌아갑니다.
+- 원 밖을 끌지 않고 톡 누르거나 Esc · Enter 로 닫습니다. 작은 당점 원을 누른 채 바로 끄는 빠른 조절은 그대로입니다.
+
+### 🟡 두께 표시를 당구대 위에도
+- 맞는 순간 수구 자리를 **흰 점선 원(고스트 공)**으로 보여 줍니다. 목적구와 겹치는 만큼이 두께입니다.
+- 목적구 위에 수구가 덮는 부분을 **노란 띠**로 칠하고, 위에 *1/2 · 정면* 같은 두께 글씨를 붙입니다. 2D · 3D 모두 보입니다.
+
+### 🔴 4구 혼자 연습: 공 모으기 가이드
+- 지금 조준 · 당점 · 큐 높이 · 강도(당기는 중이면 그 강도, 아니면 직전 샷 강도)로 샷을 미리 굴려 보고, **공 4개가 멈출 자리**를 흐린 공으로 보여 줍니다.
+- 다음 샷에 쓰는 세 공(수구 + 목적구 두 개)을 감싸는 원과 **모임 정도**를 표시합니다: 반경 40cm 이하 *좋음* · 80cm 이하 *보통* · 그 밖은 *흩어짐*.
+- 득점이 안 되는 샷이면 *목적구 1개만 맞음* · *다른 수구에 맞음 (파울)* 로 알려 줍니다.
+
+---
 
 ## 2026-12-09 — v1.4
 
@@ -890,7 +929,7 @@
 
 <div id="menu" class="menu">
   <div class="menucard">
-    <h2><span>KIHO</span> 당구 게임 <small class="ver">v1.4</small></h2>
+    <h2><span>KIHO</span> 당구 게임 <small class="ver">v1.5</small></h2>
     <div class="menusec">
       <div class="menutitle">2인 대전</div>
       <div class="menurow">
@@ -929,14 +968,14 @@
 
 <script>
 /*!
- * KIHO 당구 게임 v1.4 · 3구 / 4구 (Carom Billiards)
+ * KIHO 당구 게임 v1.5 · 3구 / 4구 (Carom Billiards)
  * Copyright (c) 2026 kihochoi <kihochoi.business@gmail.com>. All rights reserved.
  * Unauthorized copying, modification, distribution or commercial use of this
  * source code and its features is strictly prohibited without prior written permission.
  */
 (function(){
   "use strict";
-  const APP_VERSION = "1.4";             // KIHO 당구 게임 버전
+  const APP_VERSION = "1.5";             // KIHO 당구 게임 버전
 
   // ---- 당구대 규격 (내경 mm, 공 지름 mm, 쿠션 높이 mm) ----
   const TABLES = {
@@ -1374,6 +1413,7 @@
   function drawSpin() {
     drawSpinTo(spinCvs, sctx);
     if (spinPop.open) drawSpinTo(spinBig, bctx);
+    if (spinModal.open) { drawSpinTo(spinModalCvs, mctx); spinModalLabel.textContent = document.getElementById("spinLabel").textContent + " · 아무 곳이나 끌기"; }
   }
 
   function setSpinFromEvent(e) {
@@ -1405,38 +1445,27 @@
     state.spin.x = 0; state.spin.y = 0; drawSpin(); updateSpinLabel();
   });
 
-  // ---- 당점 확대: 작은 원을 누르면 큰 원(120px)이 펼쳐지고, 누른 채 끌어서 조절, 손을 떼면 닫힘 ----
+  // ---- 당점 확대: 작은 원을 누른 채 끌면 큰 원(120px)이 펼쳐져 조절, 손을 떼면 닫힘 (톡 누르면 당점 설정 창) ----
   const spinPopEl = document.getElementById("spinPop");
   const spinBig = document.getElementById("spinBig");
   const bctx = spinBig.getContext("2d");
   const SPIN_BIG = 120;
-  const spinPop = { open: false, sx: 0, sy: 0, x0: 0, y0: 0, closeT: null, sticky: false, holdT: null, moved: false, bigDown: false };
+  const spinPop = { open: false, sx: 0, sy: 0, x0: 0, y0: 0, closeT: null, moved: false };
   function placeSpinPop(x, y) {               // 화면 밖으로 나가지 않게 (x, y) 를 중심으로
     const cx = Math.max(SPIN_BIG / 2 + 8, Math.min(window.innerWidth - SPIN_BIG / 2 - 8, x));
     const cy = Math.max(SPIN_BIG / 2 + 8, Math.min(window.innerHeight - SPIN_BIG / 2 - 40, y));
     spinPopEl.style.left = (cx - SPIN_BIG / 2) + "px";
     spinPopEl.style.top = (cy - SPIN_BIG / 2) + "px";
   }
-  function setSticky(on) { spinPop.sticky = on; spinPopEl.classList.toggle("sticky", on); }
-  // 열린 채로 두는 당점 팝업 (수구를 탭했을 때 · 당점 원을 길게 눌렀을 때)
-  function openSpinPopSticky(x, y) {
-    if (spinPop.closeT) { clearTimeout(spinPop.closeT); spinPop.closeT = null; }
-    placeSpinPop(x, y);
-    spinPopEl.classList.remove("hidden");
-    spinPop.open = true; setSticky(true);
-    drawSpin();
-    document.getElementById("spinPopLabel").textContent = document.getElementById("spinLabel").textContent + " · 눌러서 정하기";
-  }
   function closeSpinPopNow() {
     if (spinPop.closeT) { clearTimeout(spinPop.closeT); spinPop.closeT = null; }
-    spinPop.open = false; setSticky(false); spinPop.bigDown = false; spinPopEl.classList.add("hidden");
+    spinPop.open = false; spinPopEl.classList.add("hidden");
   }
   function openSpinPop(e) {
     const r = spinCvs.getBoundingClientRect();
     // 작은 원 위치를 중심으로, 화면 밖으로 나가지 않게
     placeSpinPop(r.left + r.width / 2 + SPIN_BIG * 0.35, r.top + r.height / 2);
     spinPopEl.classList.remove("hidden");
-    setSticky(false);
     spinPop.open = true;
     spinPop.sx = e.clientX; spinPop.sy = e.clientY;
     spinPop.x0 = state.spin.x; spinPop.y0 = state.spin.y;
@@ -1460,11 +1489,10 @@
     if (!spinPop.open) return;
     // 최종 위치를 잠깐 보여 주고 닫기
     spinPop.closeT = setTimeout(function () {
-      spinPop.open = false; setSticky(false); spinPopEl.classList.add("hidden"); spinPop.closeT = null;
+      spinPop.open = false; spinPopEl.classList.add("hidden"); spinPop.closeT = null;
     }, 250);
   }
   spinCvs.addEventListener("pointerdown", function (e) {
-    if (spinPop.sticky) { closeSpinPopNow(); e.preventDefault(); return; }   // 열려 있으면 다시 누르면 닫기
     spinDrag = true; spinPop.moved = false;
     if (spinCvs.setPointerCapture) { try { spinCvs.setPointerCapture(e.pointerId); } catch (err) {} }
     openSpinPop(e);
@@ -1480,47 +1508,81 @@
   function spinCvsUp() {
     if (!spinDrag) return;
     spinDrag = false;
-    if (!spinPop.moved && spinPop.open) {        // 탭: 팝업을 열어 둠 → 큰 원을 눌러 정하면 닫힘
-      setSticky(true);
-      document.getElementById("spinPopLabel").textContent = document.getElementById("spinLabel").textContent + " · 눌러서 정하기";
-    } else closeSpinPop();                       // 끌어서 정함: 바로 닫힘
+    if (!spinPop.moved) {                        // 탭: 당점 설정 팝업을 열어 둠 (작은 원 옆)
+      openSpinModal();
+    }
+    else closeSpinPop();                         // 끌어서 정함: 바로 닫힘
   }
   spinCvs.addEventListener("pointerup", spinCvsUp);
   spinCvs.addEventListener("pointercancel", spinCvsUp);
-  // 열린 팝업의 큰 원: 누른 곳이 곧 당점 (끌어서 조정) → 손을 떼면 정해지고 팝업 닫힘
-  function setSpinFromBig(e) {
-    const r = spinBig.getBoundingClientRect();
-    const x = (e.clientX - r.left) * (SP / r.width), y = (e.clientY - r.top) * (SP / r.height);
-    let nx = (x - SP_C) / SP_LR, ny = (y - SP_C) / SP_LR;
+  // ---- 당점 설정 팝업 (당점 원 탭 → 원 옆 · 수구 탭 → 공 위쪽, 큰 원 120px) ----
+  //   화면 아무 곳이나 누른 채 끌면 그만큼 당점이 움직임 (큰 원 위에서 끄는 것과 같은 비율, 손가락이 점을 가리지 않음)
+  //   큰 원을 누르면 그 자리가 곧 당점 · 원 밖을 끌지 않고 톡 누르거나 Esc / Enter → 닫기
+  const spinModalEl = document.getElementById("spinModal");
+  const spinModalCvs = document.getElementById("spinModalCvs");
+  const spinModalLabel = document.getElementById("spinModalLabel");
+  const mctx = spinModalCvs.getContext("2d");
+  const spinModal = { open: false, down: false, abs: false, sx: 0, sy: 0, x0: 0, y0: 0, moved: false, };
+  function openSpinModal() {                    // 늘 작은 당점 원 옆에 (화면 밖으로 나가지 않게)
+    closeSpinPopNow();
+    const sr = spinCvs.getBoundingClientRect(), x = sr.left + sr.width / 2 + SPIN_BIG * 0.35, y = sr.top + sr.height / 2;
+    const box = document.getElementById("spinModalBox");
+    const cx = Math.max(SPIN_BIG / 2 + 8, Math.min(window.innerWidth - SPIN_BIG / 2 - 8, x));
+    const cy = Math.max(SPIN_BIG / 2 + 8, Math.min(window.innerHeight - SPIN_BIG / 2 - 70, y));
+    box.style.left = (cx - SPIN_BIG / 2) + "px"; box.style.top = (cy - SPIN_BIG / 2) + "px";
+    spinModalEl.classList.remove("hidden");
+    spinModal.open = true; spinModal.down = false;
+    drawSpin();
+  }
+  function closeSpinModal() {
+    spinModal.open = false; spinModal.down = false;
+    spinModalEl.classList.add("hidden");
+  }
+  function setSpinValue(nx, ny) {              // ny: 위가 + (상단)
     const m = Math.hypot(nx, ny);
     if (m > 1) { nx /= m; ny /= m; }
-    state.spin.x = nx; state.spin.y = -ny;
-    drawSpin(); updateSpinLabel();
-    document.getElementById("spinPopLabel").textContent = document.getElementById("spinLabel").textContent;
+    state.spin.x = nx; state.spin.y = ny;
+    updateSpinLabel(); drawSpin();
   }
-  spinBig.addEventListener("pointerdown", function (e) {
-    if (!spinPop.sticky) return;
-    spinPop.bigDown = true;
-    if (spinBig.setPointerCapture) { try { spinBig.setPointerCapture(e.pointerId); } catch (err) {} }
-    setSpinFromBig(e);
-    e.preventDefault(); e.stopPropagation();
-  });
-  spinBig.addEventListener("pointermove", function (e) {
-    if (spinPop.bigDown) { setSpinFromBig(e); e.preventDefault(); }
-  });
-  function spinBigUp() {
-    if (!spinPop.bigDown) return;
-    spinPop.bigDown = false;
-    setSticky(false);
-    closeSpinPop();                              // 당점이 정해지면 팝업 닫힘
+  function spinModalAbs(e) {
+    const r = spinModalCvs.getBoundingClientRect();
+    const x = (e.clientX - r.left) * (SP / r.width), y = (e.clientY - r.top) * (SP / r.height);
+    setSpinValue((x - SP_C) / SP_LR, -(y - SP_C) / SP_LR);
   }
-  spinBig.addEventListener("pointerup", spinBigUp);
-  spinBig.addEventListener("pointercancel", spinBigUp);
-  // 팝업 밖을 누르거나 Esc → 바꾸지 않고 닫기
-  document.addEventListener("pointerdown", function (e) {
-    if (spinPop.sticky && !spinPopEl.contains(e.target) && e.target !== spinCvs) closeSpinPopNow();
+  spinModalEl.addEventListener("pointerdown", function (e) {
+    if (e.target.closest && e.target.closest("button")) return;
+    spinModal.down = true; spinModal.moved = false;
+    spinModal.abs = e.target === spinModalCvs;
+    spinModal.sx = e.clientX; spinModal.sy = e.clientY;
+    spinModal.x0 = state.spin.x; spinModal.y0 = state.spin.y;
+    if (spinModalEl.setPointerCapture) { try { spinModalEl.setPointerCapture(e.pointerId); } catch (err) {} }
+    if (spinModal.abs) spinModalAbs(e);
+    e.preventDefault();
+  });
+  spinModalEl.addEventListener("pointermove", function (e) {
+    if (!spinModal.down) return;
+    if (Math.hypot(e.clientX - spinModal.sx, e.clientY - spinModal.sy) > 5) spinModal.moved = true;
+    if (spinModal.abs) spinModalAbs(e);
+    else {
+      const rr = spinModalCvs.getBoundingClientRect().width * SP_LR / SP;   // 큰 원에서 3팁까지의 화면 거리
+      setSpinValue(spinModal.x0 + (e.clientX - spinModal.sx) / rr, spinModal.y0 - (e.clientY - spinModal.sy) / rr);
+    }
+    e.preventDefault();
+  });
+  function spinModalUp() {
+    if (!spinModal.down) return;
+    spinModal.down = false;
+    if (!spinModal.moved && !spinModal.abs) closeSpinModal();             // 원 밖을 끌지 않고 톡: 닫기
+  }
+  spinModalEl.addEventListener("pointerup", spinModalUp);
+  spinModalEl.addEventListener("pointercancel", spinModalUp);
+  spinModalCvs.addEventListener("dblclick", function () { setSpinValue(0, 0); });
+  document.getElementById("spinModalReset").addEventListener("click", function () { setSpinValue(0, 0); });
+  document.addEventListener("keydown", function (e) {                     // 창이 열려 있는 동안 다른 단축키는 막음
+    if (!spinModal.open) return;
+    if (e.key === "Escape" || e.key === "Enter") closeSpinModal();
+    e.stopPropagation(); e.preventDefault();
   }, true);
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && spinPop.sticky) closeSpinPopNow(); });
 
   // ---------- setup ----------
   function buildBalls() {
@@ -1939,6 +2001,7 @@
     state.message = "수구를 바꿨습니다";
     updateSoloBar();
     updateHUD();
+    openSpinModal();                           // 바로 당점도 정하게
   }
   // ---- 공 배치 저장 / 불러오기 (localStorage, 규격과 무관하게 비율 좌표로 저장) ----
   const LAYOUT_KEY = "kiho_bill_layouts_v1";
@@ -2757,6 +2820,85 @@
     ctx.lineWidth = 1.8; ctx.strokeStyle = "rgba(150,235,150,.9)"; ctx.stroke();
     ctx.restore();
   }
+  // ---- 4구 혼자 연습: 공 모으기 가이드 ----
+  //   지금 조준 · 당점 · 큐 높이 · 강도(당기는 중이면 그 강도, 아니면 직전 샷 강도)로 샷 전체를 미리 굴려 보고
+  //   공 4개가 멈출 자리를 흐린 공으로, 수구와 목적구 두 개가 얼마나 모이는지를 원과 글씨로 보여 줌
+  const gather = { key: "", res: null, t: 0 };
+  function predictGather(cue, dx, dy) {
+    const power = sk.active && sk.power > 0.05 ? sk.power : (state.lastPower || 0.6);
+    const key = [cue.id, dx.toFixed(4), dy.toFixed(4), state.spin.x.toFixed(3), state.spin.y.toFixed(3), state.elev || 0, power.toFixed(2),
+                 state.balls.map(function (b) { return b.x.toFixed(1) + "," + b.y.toFixed(1); }).join(";")].join("|");
+    if (gather.key === key) return gather.res;
+    const now = performance.now();
+    if (gather.res && now - gather.t < 90) return gather.res;             // 조준을 돌리는 중엔 0.09초마다만 다시 계산 (무거움)
+    const saved = { balls: state.balls, shot: state.shot, rec: state.rec, silent: state.silent };
+    const copies = state.balls.map(function (b) {
+      const c = Object.assign({}, b, { vx: 0, vy: 0, wx: 0, wy: 0, S: 0 });
+      if (b.M) c.M = b.M.slice();
+      return c;
+    });
+    const ci = state.balls.indexOf(cue), c = copies[ci];
+    const objIds = new Set(objectBallsFor(cue).map(function (b) { return b.id; }));
+    const hit = new Set(); let foul = false;
+    state.balls = copies; state.shot = null; state.rec = null; state.silent = true;
+    try {
+      launchBall(c, dx, dy, PHYS.maxV * power, FOLLOW_RELEASE, "follow");
+      const touch = (2 * R + 0.8) * (2 * R + 0.8);
+      for (let i = 1; i <= 240 * 20; i++) {                                 // 최대 20초
+        physicsStep(1 / 240);
+        for (const b of copies) {
+          if (b === c) continue;
+          const ddx = b.x - c.x, ddy = b.y - c.y;
+          if (ddx * ddx + ddy * ddy <= touch) { if (objIds.has(b.id)) hit.add(b.id); else foul = true; }
+        }
+        if (allStopped()) break;
+      }
+    } finally {
+      state.balls = saved.balls; state.shot = saved.shot; state.rec = saved.rec; state.silent = saved.silent;
+    }
+    const fin = copies.map(function (b) { return { id: b.id, palette: b.palette, x: b.x, y: b.y }; });
+    // 모임: 수구 + 목적구 두 개 (4구에서 다음 샷에 쓰는 세 공)를 감싸는 원
+    const grp = copies.filter(function (b) { return b === c || objIds.has(b.id); });
+    let gx = 0, gy = 0;
+    grp.forEach(function (b) { gx += b.x; gy += b.y; }); gx /= grp.length; gy /= grp.length;
+    let gr = 0;
+    grp.forEach(function (b) { gr = Math.max(gr, Math.hypot(b.x - gx, b.y - gy)); });
+    const ok = hit.size >= 2 && !foul;
+    gather.key = key; gather.t = now;
+    gather.res = { fin: fin, gx: gx, gy: gy, gr: gr + R, cm: Math.round(gr / SCALE / 10), ok: ok, hits: hit.size, foul: foul };
+    return gather.res;
+  }
+  function drawGatherGuide(a) {
+    if (!(state.solo && state.solo.mode === 4) || state.shooting) return;
+    const g = predictGather(a.cue, a.dx, a.dy);
+    if (!g) return;
+    const COL = { white: "255,255,255", yellow: "255,214,60", red: "230,50,50" };
+    ctx.save();
+    // 멈출 자리: 흐린 공 + 점선 테두리
+    for (const f of g.fin) {
+      const live = state.balls.find(function (b) { return b.id === f.id; });
+      if (live && Math.hypot(live.x - f.x, live.y - f.y) < 1) continue;   // 안 움직이는 공은 생략
+      const c = COL[f.palette] || "255,255,255";
+      ctx.beginPath(); ctx.arc(f.x, f.y, R, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(" + c + ",.28)"; ctx.fill();
+      ctx.setLineDash([3, 3]); ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(" + c + ",.85)"; ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    // 모임 원: 반경 40cm 이하 좋음(초록) · 80cm 이하 보통(노랑) · 그 밖은 흩어짐(빨강)
+    const q = g.cm <= 40 ? ["좋음", "90,220,140"] : g.cm <= 80 ? ["보통", "255,205,80"] : ["흩어짐", "255,110,100"];
+    ctx.beginPath(); ctx.arc(g.gx, g.gy, g.gr, 0, Math.PI * 2);
+    ctx.lineWidth = 2; ctx.setLineDash([8, 6]); ctx.strokeStyle = g.ok ? "rgba(" + q[1] + ",.8)" : "rgba(255,150,140,.55)"; ctx.stroke();   // 득점 못 하면 흐린 빨강
+    ctx.setLineDash([]);
+    const txt = g.ok ? "모임 " + q[0] + " · 반경 " + g.cm + "cm" : (g.foul ? "다른 수구에 맞음 (파울)" : "목적구 " + g.hits + "개만 맞음") + " · 반경 " + g.cm + "cm";
+    ctx.font = "bold 11px 'Segoe UI', 'Malgun Gothic', sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const ty = g.gy - g.gr - 10 < PLAY.y0 + 8 ? g.gy + g.gr + 12 : g.gy - g.gr - 10;
+    const tx = Math.max(PLAY.x0 + 70, Math.min(PLAY.x1 - 70, g.gx));
+    const tw = ctx.measureText(txt).width + 12;
+    ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(tx - tw / 2, ty - 9, tw, 18);
+    ctx.fillStyle = g.ok ? "rgb(" + q[1] + ")" : "rgb(255,150,140)"; ctx.fillText(txt, tx, ty);
+    ctx.restore();
+  }
   // opts.follow: 0(끊어) ~ 1(밀어) 스트로크로 인식한 팔로스루 정도 (없으면 stroke.style)
   function shoot(dx, dy, power, source, opts) {
     const cue = shooterBall();
@@ -3372,6 +3514,51 @@
     lab.textContent = "두께 " + thickFraction(info.f) + " (" + pct + "%)" + side;
     if (document.activeElement !== thickRange) thickRange.value = Math.round(info.v);
   }
+  // ---- 당구대 위 목적구에도 두께 표시: 수구가 덮는 부분을 노란 띠로 + 두께 글씨 ----
+  //   띠 = 조준선과 나란한, 목적구 중심에서 옆으로 [a0, a1] 만큼의 구간 (뒤에서 보면 두께 그림과 같은 모양)
+  //   P(x, y) → 화면 좌표 변환 (2D: 그대로, 3D: 공 중심 높이로 투영) · cx, cy, rad: 그 화면에서의 공 중심 · 반지름
+  function drawThickOnBall(P, cx, cy, rad, S) {   // S(x, y): 그 자리 공의 화면 반지름
+    const info = thick.info;
+    if (!info || info.f <= 0) return;
+    const b = info.ball, cue = shooterBall();
+    if (!cue) return;
+    const ao = aimOffsetTo(cue, b), off = ao.off;
+    // 맞는 순간 수구 자리(고스트 공): 흰 점선 원 — 목적구와 겹치는 만큼이 두께
+    if (Math.abs(off) < 2 * R && ao.proj > 0) {
+      const t = ao.proj - Math.sqrt(4 * R * R - off * off);
+      const gx = cue.x + aimDir.x * t, gy = cue.y + aimDir.y * t, gp = P(gx, gy), gr = S(gx, gy);
+      ctx.save();
+      ctx.beginPath(); ctx.arc(gp.x, gp.y, gr, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fill();
+      ctx.setLineDash([Math.max(2, gr * 0.35), Math.max(2, gr * 0.25)]);
+      ctx.lineWidth = Math.max(1.2, gr * 0.12); ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.stroke();
+      ctx.restore();
+    }
+    const a0 = Math.max(-R, -R - off), a1 = Math.min(R, R - off);          // 목적구 중심 기준, 옆(n) 방향 구간
+    if (a1 - a0 < 0.05) return;
+    const nx = -aimDir.y, ny = aimDir.x, L = R * 1.3;
+    const q = [[a0, -L], [a1, -L], [a1, L], [a0, L]].map(function (t) {
+      return P(b.x + nx * t[0] + aimDir.x * t[1], b.y + ny * t[0] + aimDir.y * t[1]);
+    });
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.clip();
+    ctx.beginPath(); ctx.moveTo(q[0].x, q[0].y); for (let i = 1; i < 4; i++) ctx.lineTo(q[i].x, q[i].y); ctx.closePath();
+    ctx.fillStyle = "rgba(255,216,74,.6)"; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(q[0].x, q[0].y); ctx.lineTo(q[3].x, q[3].y); ctx.moveTo(q[1].x, q[1].y); ctx.lineTo(q[2].x, q[2].y);
+    ctx.lineWidth = Math.max(2, rad * 0.16); ctx.strokeStyle = "rgba(0,0,0,.55)"; ctx.stroke();      // 노란 공 위에서도 보이게 어두운 테 + 노란 선
+    ctx.lineWidth = Math.max(1, rad * 0.07); ctx.strokeStyle = "#ffd84a"; ctx.stroke();
+    ctx.restore();
+    // 두께 글씨 (공 위쪽)
+    const txt = thickFraction(info.f);
+    const fs = Math.max(9, Math.min(14, rad * 0.9));
+    ctx.save();
+    ctx.font = "bold " + fs.toFixed(1) + "px 'Segoe UI', 'Malgun Gothic', sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const w = ctx.measureText(txt).width + fs * 0.7, ty = cy - rad - fs * 0.9;
+    ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(cx - w / 2, ty - fs * 0.62, w, fs * 1.24);
+    ctx.fillStyle = "#ffd84a"; ctx.fillText(txt, cx, ty);
+    ctx.restore();
+  }
   thickRange.addEventListener("input", function () { setThickness(Number(thickRange.value)); });
   let thickDrag = null;
   thickCvs.addEventListener("pointerdown", function (e) {
@@ -3858,6 +4045,7 @@
   }
 
   function drawAim(a) {
+    drawGatherGuide(a);
     drawPredicted(a);
     const segs = castGuide(a.cue, a.dx, a.dy);
     ctx.save();
@@ -4492,7 +4680,7 @@
     gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { view3.ok = false; return false; }
     gl.useProgram(pr);
-    view3.gl = gl; view3.prog = pr; view3.buf = gl.createBuffer();
+    view3.gl = gl; view3.prog = pr; view3.buf = gl.createBuffer(); view3.gkey = "";
     view3.tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, view3.tex);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -4631,7 +4819,7 @@
     // 1) 당구대 무늬를 텍스처 캔버스에 (공 · 큐는 목록에만 담음)
     if (view3.follow) updateFollowCam(false); else camSetup();
     const pr = window.devicePixelRatio || 1;
-    const q = Math.min(2600 / TW, Math.max(1.5, pr * 1.3));
+    const q = Math.min(2048 / TW, Math.max(1.5, pr * 1.3));     // 당구대 그림 텍스처 (매 프레임 올림 → 너무 크면 CPU 부담)
     const tw = Math.round(TW * q), th = Math.round(TH * q);
     if (view3.texCvs.width !== tw || view3.texCvs.height !== th) { view3.texCvs.width = tw; view3.texCvs.height = th; }
     view3.texCtx.setTransform(tw / TW, 0, 0, th / TH, 0, 0);
@@ -4677,7 +4865,11 @@
     const fNear = [1.0, 1.0, 1.0, -2], fFar = [0.5, 0.5, 0.52, -2];
     const bodyT = wood ? [0.12, 0.08, 0.06, 1] : [0.1, 0.1, 0.11, 1], bodyB = [0.02, 0.02, 0.025, 1];
     const sh1 = [0, 0, 0, 0.28], sh2 = [0, 0, 0, 0.5];
-    const verts = [].concat(
+    // 바닥 · 경기장 · 당구대 몸통 꼭짓점은 카메라 · 당구대 모양이 바뀔 때만 다시 만듦 (가만히 있을 때 CPU 절약)
+    const gkey = [cam.eye.x, cam.eye.y, cam.eye.z, cam.f[0], cam.f[1], cam.f[2], cam.A, cam.Bx, cam.By].map(function (n) { return n.toFixed(3); }).join(",") +
+                 "|" + state.skin + "|" + TW + "|" + TH;
+    const geoNew = view3.gkey !== gkey;
+    if (geoNew) { view3.gkey = gkey; view3.gverts = new Float32Array([].concat(
       quad(v(-F, -F, FLOOR, -F * FT, -F * FT, fFar), v(TW + F, -F, FLOOR, (TW + F) * FT, -F * FT, fFar),
            v(-F, TH + F, FLOOR, -F * FT, (TH + F) * FT, fNear), v(TW + F, TH + F, FLOOR, (TW + F) * FT, (TH + F) * FT, fNear)),
       arena(),                                                                                // 경기장: 관중석 → 벽 (먼 것부터)
@@ -4686,7 +4878,7 @@
       quad(v(TW * 0.06, TH * 0.08, FLOOR + 1, 0, 0, sh2), v(TW * 0.94, TH * 0.08, FLOOR + 1, 0, 0, sh2),
            v(TW * 0.06, TH * 0.95, FLOOR + 1, 0, 0, sh2), v(TW * 0.94, TH * 0.95, FLOOR + 1, 0, 0, sh2)),
       tableBody(),                                                                            // 몸통 (당구대 모양별)
-      table3D());
+      table3D())); }
     // 경기장: 네 방향 벽(광고판 · 현수막, 높이 약 2.2m) + 벽 뒤로 올라가는 관중석 (8줄)
     //   안쪽을 향한 면만 그림 → 카메라가 벽 밖으로 나가면 그 벽은 사라져 당구대를 가리지 않음
     function arena() {
@@ -4795,13 +4987,13 @@
       return out;
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, view3.buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.DYNAMIC_DRAW);
+    if (geoNew) gl.bufferData(gl.ARRAY_BUFFER, view3.gverts, gl.DYNAMIC_DRAW);
     const stride = 9 * 4;
     [["p", 3, 0], ["t", 2, 12], ["col", 4, 20]].forEach(function (at) {
       const loc = gl.getAttribLocation(prg, at[0]);
       gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, at[1], gl.FLOAT, false, stride, at[2]);
     });
-    gl.drawArrays(gl.TRIANGLES, 0, verts.length / 9);
+    gl.drawArrays(gl.TRIANGLES, 0, view3.gverts.length / 9);
     // 3) 위 캔버스: 공(먼 것부터) · 큐
     ctx.clearRect(0, 0, TW, TH);
     const balls = view3.q.balls.map(function (it) { const p = proj3(it.b.x, it.b.y, R); return { it: it, p: p }; })
@@ -4813,6 +5005,9 @@
       ctx.save(); ctx.globalAlpha = e.it.alpha; ctx.translate(e.p.x, e.p.y); ctx.scale(e.p.s, e.p.s);
       drawBall(Object.assign({}, e.it.b, { x: 0, y: 0, noShadow: true }));
       ctx.restore();
+      if (thick.info && thick.info.ball.id === e.it.b.id && !state.shooting && allStopped()) {   // 목적구 위 두께 띠
+        drawThickOnBall(function (x, y) { return proj3(x, y, R); }, e.p.x, e.p.y, R * e.p.s, function (x, y) { return R * proj3(x, y, R).s; });
+      }
     }
     balls.filter(function (e) { return e.p.zc > tipZ; }).forEach(ball);    // 큐 팁보다 먼 공
     view3.q.cues.forEach(drawCue3D);
@@ -4858,6 +5053,10 @@
       ctx.stroke();
     }
 
+    if (aim && !in3DTex && thick.info) {          // 목적구 위 두께 띠 (3D 는 공을 입체로 그릴 때)
+      const tb = thick.info.ball;
+      drawThickOnBall(function (x, y) { return { x: x, y: y }; }, tb.x, tb.y, R, function () { return R; });
+    }
     if (aim) drawAim(aim);
     if (aim && state.sys) drawSystemOverlay(state.sys);
     if (state.fh) drawFhOverlay();
@@ -5548,8 +5747,8 @@
   function releaseShot() {
     if (tstroke.active || (sk.active && sk.src === "table")) {   // 당긴 채로 놓으면 밀어치기, 아니면 취소
       if (tstroke.active && !tstroke.mode && tstroke.nearCue) {      // 수구 주위를 탭 → 수구를 탭한 것과 같음
-        const cue = shooterBall(), r = cvs.getBoundingClientRect(), k = r.width / TW;
-        if (cue) { const sp = toScreen(cue.x, cue.y); openSpinPopSticky(sp.x, sp.y - SPIN_BIG / 2 - sp.rad - 12); }
+        const cue = shooterBall();
+        if (cue) openSpinModal();
       }
       if (sk.active && sk.src === "table") skRelease();
       tstroke.active = false; cvs.classList.remove("grabbing");
@@ -5560,10 +5759,7 @@
       place.ball = null;
       cvs.classList.remove("grabbing");
       if (place.moved) onBallMoved(b);
-      else if (b === shooterBall() && canStroke()) {   // 수구를 탭 → 당점 설정 팝업 (공 위쪽에)
-        const r = cvs.getBoundingClientRect(), k = r.width / TW;
-        const sp = toScreen(b.x, b.y); openSpinPopSticky(sp.x, sp.y - SPIN_BIG / 2 - sp.rad - 12);
-      }                                          // 다른 공을 탭하면 아무 일 없음 (방향은 큐로만)
+      else if (b === shooterBall() && canStroke()) openSpinModal();   // 수구를 탭 → 당점 설정 팝업 (당점 원 옆) · 다른 공을 탭하면 아무 일 없음
       return;
     }
     if (!drag.active) return;
@@ -5962,10 +6158,22 @@
       acc = 0;
     }
 
-    render();
+    // 3D 에서 가만히 있을 때(입력 · 공 움직임 · 애니메이션 없음)는 초당 약 8번만 그림 → CPU 절약
+    if (!view3.on || !idle3D(now) || now - lastDraw >= 125) { render(); lastDraw = now; }
     updateClock();
     updateRollSound();
     requestAnimationFrame(loop);
+  }
+  let lastDraw = 0, lastInput = 0;
+  ["pointerdown", "pointermove", "wheel", "keydown", "touchmove"].forEach(function (ev) {
+    window.addEventListener(ev, function () { lastInput = performance.now(); }, { capture: true, passive: true });
+  });
+  function idle3D(now) {
+    if (now - lastInput < 1500) return false;                                  // 방금 조작함
+    if (state.shooting || state.strike || state.replay || state.cueFx || sk.active || place.ball) return false;
+    if (state.popups.length || (chalk.t0 && now - chalk.t0 < chalk.DUR)) return false;
+    if (view3.blendT && now - view3.blendT < 1200) return false;               // 시점이 옮겨 가는 중
+    return allStopped();
   }
 
   // 자동 테스트용 (window.__BILL_TEST__ 가 있을 때만 노출)
@@ -5994,7 +6202,9 @@
       if (typeof prefs.cam3d.wt === "number" && prefs.cam3d.wtv === 2) view3.wideTilt = prefs.cam3d.wt;   // wtv2: 전체 시점 기본 각도를 낮춤(벽이 보이게)
       camClamp();
     }
-    if (prefs.view3d === true) { view3.wide = prefs.cam3dWide === true; setView3D(true, true); }
+    // 기본은 3D (큐 시점). viewV 2 이후로는 사용자가 고른 2D / 3D 를 그대로 (예전 기본값 2D 로 저장된 값은 한 번 무시)
+    const want3d = prefs.viewV === 2 ? prefs.view3d === true : true;
+    if (want3d) { view3.wide = prefs.viewV === 2 && prefs.cam3dWide === true; setView3D(true, true); }
     // 시작할 때는 항상 당구대 최대 크기(버튼 숨김)로 — '▼ 펼치기'로 언제든 버튼 줄을 열 수 있음
     setToolbarCollapsed(true, true);
   }
@@ -6005,7 +6215,7 @@
     prefs.sound = sound.on; prefs.vol = sound.vol; prefs.rollOn = sound.rollOn; prefs.cushVol = sound.cushVol; prefs.ballVol = sound.ballVol;
     prefs.style = stroke.style; prefs.skin = state.skin; prefs.showPoints = state.showPoints;
     prefs.elev = state.elev;
-    prefs.view3d = view3.on; prefs.cam3dWide = !!view3.wide; prefs.cam3d = { v: 2, d: view3.camD, p: view3.camPitch, wy: view3.wideYaw, wt: view3.wideTilt, wtv: 2 };
+    prefs.view3d = view3.on; prefs.viewV = 2; prefs.cam3dWide = !!view3.wide; prefs.cam3d = { v: 2, d: view3.camD, p: view3.camPitch, wy: view3.wideYaw, wt: view3.wideTilt, wtv: 2 };
     prefs.tbCollapsed = document.body.classList.contains("tbcollapsed");
     if (!state.practice) {
       prefs.mode = state.mode;
