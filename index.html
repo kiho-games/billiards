@@ -143,6 +143,21 @@
   .menu{position:fixed;inset:0;background:rgba(5,8,12,.78);display:flex;align-items:center;justify-content:center;
     z-index:10;padding:16px;backdrop-filter:blur(3px)}
   .menu.hidden{display:none}
+  /* 함께 하기 (같은 Wi-Fi · 방 코드) */
+  .netcard{max-width:440px}
+  .netcard .netdesc{font-size:12px;color:var(--muted);line-height:1.5;margin:0 0 12px}
+  .netcard label{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:10px}
+  .netcard input{flex:1;min-width:0;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:15px}
+  #netCode{font-size:20px;letter-spacing:6px;text-align:center;max-width:150px}
+  #netStatus{min-height:20px;margin:10px 0 6px;font-size:13px;color:var(--accent);text-align:center}
+  #netStatus .code{display:block;font-size:40px;font-weight:800;letter-spacing:10px;color:#ffd84a;margin:4px 0}
+  #netMembers{display:flex;flex-direction:column;gap:4px;font-size:13px;margin-bottom:8px}
+  #netMembers div{display:flex;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+  #netMembers .me{border-color:var(--accent)}
+  .netbadge{position:absolute;left:6px;bottom:6px;z-index:3;padding:2px 8px;border-radius:8px;background:rgba(14,18,23,.9);border:1px solid rgba(255,255,255,.15);
+    color:#fff;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .netbadge.hidden{display:none}
+  .netbadge.wait{color:#ffd84a}
   /* 릴리즈 노트 창 (메뉴 위에 뜸) */
   .notesmenu{z-index:12}
   .notescard{width:min(820px,100%)}
@@ -603,6 +618,7 @@
         <button id="miniFs" class="tbtoggle" title="전체 화면 (F)">⛶</button>
         <button id="miniReplay" class="tbtoggle" title="직전 샷 리플레이" disabled>▶</button>
         <button id="miniChalk" class="tbtoggle" title="초크 칠하기 (C)"><span class="chalkico">◼</span></button>
+        <button id="miniBook" class="tbtoggle bookBtn" title="정석 두께 · 당점 알려주기 (G)" style="display:none">📘</button>
         <button id="miniMove" class="tbtoggle" title="공 이동 보기: 모든 공이 맞고 움직일 길과 멈출 자리 (M)">◎</button>
       </div>
       <div id="msg">3구: 쿠션 3번 이상 + 두 공 모두 맞히기</div>
@@ -647,6 +663,7 @@
         <button id="timeoutBtn" title="이번 샷 시간을 한 번 더 받기">타임아웃</button>
       </div>
       <div id="moveTime" class="movetime hidden"></div>
+      <div id="netBadge" class="netbadge hidden" title="함께 하기 · 누르면 참가자 보기"></div>
       <div id="thickToast"></div>
     </div>
     <div id="sideR" class="sidecol"></div>
@@ -664,6 +681,7 @@
     <button id="prOrig" class="hidden" title="공을 단계의 원래 자리로">⟲ 원래 배치</button>
     <button id="prNext">다음 ▶</button>
     <button id="prSol" title="시뮬레이션으로 검증된 정답 조준과 파워를 보여줍니다">💡 정답 샷</button>
+    <button class="bookBtn" title="지금 배치에서 정석 두께 · 당점 · 파워를 찾아 조준을 맞춰 줌 (G)">📘 정석</button>
     <div id="prHint"></div>
   </div>
 
@@ -675,6 +693,7 @@
     <select id="layoutSel" title="저장된 배치"></select>
     <button id="layoutLoad" title="선택한 배치로 공 위치 복원">📂 불러오기</button>
     <button id="layoutDel" title="선택한 배치 삭제">🗑</button>
+    <button class="bookBtn" title="지금 배치에서 정석 두께 · 당점 · 파워를 찾아 조준을 맞춰 줌 (G)">📘 정석</button>
     <div id="soloHint">공 더블클릭: 수구 변경 · 드래그: 공 이동</div>
   </div>
 
@@ -963,6 +982,29 @@
 © 2026 kihochoi · 문의 kihochoi.business@gmail.com
 </script>
 
+<div id="netModal" class="menu hidden" role="dialog" aria-label="함께 하기">
+  <div class="menucard netcard">
+    <h2>📶 함께 하기</h2>
+    <p class="netdesc">한 사람이 방을 만들면 방 코드 4자리가 나옵니다. 다른 사람은 그 코드로 들어옵니다.<br>
+      방장이 플레이어 1(흰 공), 먼저 들어온 사람이 플레이어 2(노란 공), 나머지는 관전 · 최대 4명</p>
+    <label>내 이름 <input id="netName" maxlength="10" placeholder="이름"></label>
+    <div id="netSetup">
+      <div class="menurow">
+        <button class="big" id="netHost3">3구 방 만들기</button>
+        <button class="big" id="netHost4">4구 방 만들기</button>
+      </div>
+      <div class="menurow" style="margin-top:10px;align-items:center">
+        <input id="netCode" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off">
+        <button class="big" id="netJoin">들어가기</button>
+      </div>
+    </div>
+    <div id="netStatus"></div>
+    <div id="netMembers"></div>
+    <button id="netLeave" class="ghostbtn" style="display:none">방 나가기</button>
+    <button id="netClose" class="ghostbtn">닫기</button>
+  </div>
+</div>
+
 <div id="menu" class="menu">
   <div class="menucard">
     <h2><span>KIHO</span> 당구 게임 <small class="ver">v1.5</small></h2>
@@ -971,6 +1013,12 @@
       <div class="menurow">
         <button class="big" data-play="3">3구 대전<small>쿠션 3번 + 두 공</small></button>
         <button class="big" data-play="4">4구 대전<small>빨간 공 두 개 · 노란 공 파울</small></button>
+      </div>
+    </div>
+    <div class="menusec">
+      <div class="menutitle">함께 하기 <small>같은 Wi-Fi · 방 코드 4자리 · 최대 4명(플레이어 2 + 관전 2)</small></div>
+      <div class="menurow">
+        <button class="big" id="netOpen">📶 방 만들기 · 들어가기<small>휴대폰 · PC 끼리 3구 · 4구 대전</small></button>
       </div>
     </div>
     <div class="menusec">
@@ -1345,6 +1393,11 @@
     ctx.globalAlpha = 1;
   }
 
+  // 함께 하기(PeerJS · WebRTC): on 연결됨 · host 방장 · seat 0 = 플레이어 1, 1 = 플레이어 2, -1 = 관전
+  const net = { on: false, host: false, peer: null, conns: [], hostConn: null, seat: -1, code: "", members: [], aimT: 0, aimKey: "",
+                pendingEnd: null, endTimer: null, applying: false, waitEnd: false, waitTimer: null, lastShooter: null };
+  // 내 차례인지 (남이 친 샷의 결과를 기다리는 동안은 아님)
+  function netMyTurn() { return !net.on || (!net.waitEnd && net.seat === state.turn); }
   const state = {
     mode: 3,
     turn: 0,
@@ -1693,6 +1746,7 @@
   }
 
   function newGame(mode, tableKey) {
+    if (net.on && !net.applying && !net.host) { netDeny("새 게임 · 경기 바꾸기는 방장만 할 수 있어요"); return; }
     state.practice = null;
     resetCommon(mode, tableKey);
     state.message = mode === 3
@@ -1701,6 +1755,7 @@
     buildBalls();
     updatePracticeBar();
     updateHUD();
+    if (net.on && net.host && !net.applying) netSend({ t: "new", s: netSnapshot() });
   }
 
   // ---------- 연습 과정 (3구 / 4구 각 10단계) ----------
@@ -1955,6 +2010,7 @@
   }
   // opts.original: 옮긴 배치가 있어도 단계 원래 배치로 (정답 샷 · 원래 배치)
   function startPractice(mode, idx, tableKey, opts) {
+    if (net.on) { netDeny("함께 하기 중에는 대전만 할 수 있어요 · 연습은 방을 나간 뒤에"); return; }
     const st = STAGES[mode][idx];
     const keepTable = state.practice && state.practice.mode === mode ? state.table : DEFAULT_TABLE[mode];
     state.practice = { mode: mode, idx: idx, tries: 0, success: 0 };
@@ -2034,6 +2090,7 @@
   // ---------- 혼자 연습 ----------
   const BALL_NAME = { white: "흰 공", yellow: "노란 공", red: "빨간 공" };
   function startSolo(mode, tableKey) {
+    if (net.on) { netDeny("함께 하기 중에는 대전만 할 수 있어요 · 연습은 방을 나간 뒤에"); return; }
     const keepTable = tableKey || (state.solo && state.solo.mode === mode ? state.table : DEFAULT_TABLE[mode]);
     newGame(mode, keepTable);
     state.solo = { mode: mode, tries: 0, success: 0, cueId: state.balls[0].id };
@@ -2153,6 +2210,7 @@
   //   좌우/상하를 무작위로 뒤집어 실제 테이블에 배치. 계산식은 포인트 표시(calcSystem)와 같음.
   //   S 수구수 · A 1쿠션수 · T 3쿠션수,  S − A = T
   function startFh(kind, tableKey) {
+    if (net.on) { netDeny("함께 하기 중에는 대전만 할 수 있어요 · 연습은 방을 나간 뒤에"); return; }
     const prev = state.fh;
     const keepTable = tableKey || (prev ? state.table : DEFAULT_TABLE[3]);
     newGame(3, keepTable);
@@ -2846,7 +2904,7 @@
       launchBall(c, dx, dy, PHYS.maxV * power, FOLLOW_RELEASE, "follow");
       let cush = 0;
       const touch = (2 * R + 0.6) * (2 * R + 0.6);
-      for (let i = 1; i <= 240 * 5; i++) {
+      for (let i = 1; i <= 240 * 8; i++) {
         const pvx = c.vx, pvy = c.vy;
         physicsStep(1 / 240);
         let wall = false;
@@ -2860,7 +2918,7 @@
           }
         } else if (wall && pts.hitCush === undefined) { pts.push([c.x, c.y]); pts.hitCush = pts.length - 1; }   // 맞은 뒤 첫 쿠션
         if (i % 3 === 0) pts.push([c.x, c.y]);
-        if (cush >= 5 || (c.vx === 0 && c.vy === 0)) { pts.push([c.x, c.y]); break; }
+        if (cush >= 7 || (c.vx === 0 && c.vy === 0)) { pts.push([c.x, c.y]); break; }
       }
     } finally {
       state.balls = saved.balls; state.shot = saved.shot; state.rec = saved.rec; state.silent = saved.silent;
@@ -2966,6 +3024,162 @@
     ctx.fillStyle = g.ok ? "rgb(" + q[1] + ")" : "rgb(255,150,140)"; ctx.fillText(txt, tx, ty);
     ctx.restore();
   }
+  // ---- 연습: 정석 두께 · 당점 찾기 ----
+  //   지금 배치에서 목적구마다 표준 두께(정면 ~ 1/8, 좌우) × 표준 당점(상·중·하 × 좌우 0~3팁) × 파워를 실제 물리로 굴려 보고,
+  //   득점되는 샷 중 조금 흔들어도(두께 ±1/16 · 파워 ±10%) 잘 맞는 샷을 정석으로 고름 → 조준 · 당점을 맞춰 두고 글씨로 알려 줌
+  const book = { gen: 0, busy: false };
+  const BOOK_F = [1, 0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125];
+  const BOOK_SX = [0, 1 / 3, -1 / 3, 2 / 3, -2 / 3, 0.9, -0.9];
+  const BOOK_SY = [1 / 3, 0, -1 / 3];
+  const BOOK_P = [0.75, 0.55, 0.95];
+  function bookDir(cue, b, off) {             // off: 목적구 중심에서 옆으로 비킨 거리(− 왼쪽 · + 오른쪽 기준은 setThickness 와 같음)
+    const ex = b.x - cue.x, ey = b.y - cue.y, D = Math.hypot(ex, ey);
+    const o = Math.max(-D * 0.99, Math.min(D * 0.99, off));
+    const th = Math.atan2(ey, ex) - Math.asin(o / D);
+    return { x: Math.cos(th), y: Math.sin(th) };
+  }
+  function bookSim(cue, d, sp, power) {       // 한 번 굴려 보고 득점 여부
+    const saved = { balls: state.balls, shot: state.shot, rec: state.rec, silent: state.silent, spin: state.spin };
+    const copies = state.balls.map(function (b) {
+      const c = Object.assign({}, b, { vx: 0, vy: 0, wx: 0, wy: 0, S: 0 });
+      if (b.M) c.M = b.M.slice();
+      return c;
+    });
+    const c = copies[state.balls.indexOf(cue)];
+    const state0 = {};
+    state.balls.forEach(function (b) { state0[b.id] = { x: b.x, y: b.y }; });
+    const shot = { cue: c, objects: new Set(objectBallsFor(cue).map(function (b) { return b.id; })), hit: new Set(),
+                   cushions: 0, atSecond: null, required: state.mode === 3 ? 3 : 0, foul: false };
+    state.balls = copies; state.shot = shot; state.rec = null; state.silent = true; state.spin = { x: sp[0], y: sp[1] };
+    book.last = null;
+    try {
+      launchBall(c, d.x, d.y, PHYS.maxV * power, FOLLOW_RELEASE, "follow");
+      let first = null;
+      for (let i = 1; i <= 240 * 10; i++) {
+        const pv = first ? null : { vx: c.vx, vy: c.vy, pos: copies.map(function (b) { return [b.x, b.y]; }), cush: shot.cushions };
+        physicsStep(1 / 240);
+        if (!first && shot.firstObj) {                                       // 수구가 첫 공에 닿는 순간의 실제 두께 (닿기 직전 진행 방향 기준)
+          const k = copies.indexOf(shot.firstObj), L = Math.hypot(pv.vx, pv.vy) || 1;
+          const ex = pv.pos[k][0] - pv.pos[copies.indexOf(c)][0], ey = pv.pos[k][1] - pv.pos[copies.indexOf(c)][1];
+          const off = (pv.vx * ey - pv.vy * ex) / L;
+          first = { id: shot.firstObj.id, f: Math.max(0, 1 - Math.abs(off) / (2 * R)), v: -off / (2 * R) * 100, bank: shot.cushions };
+          book.last = first;
+        }
+        if (shot.foul) break;
+        if (shot.atSecond !== null) {                                        // 두 번째 공을 맞힌 순간 판정 끝 (걸린 시간)
+          shot.t = i / 240;
+          // 정석만: 두 번째 공이 제자리에 있을 때 맞혀야 함 (첫 공이 밀어 준 키스 · 우연은 제외)
+          const id2 = Array.from(shot.hit)[1], b2 = copies.find(function (b) { return b.id === id2; }), o2 = state0[id2];
+          if (b2 && o2 && Math.hypot(b2.x - o2.x, b2.y - o2.y) > R * 0.6) shot.foul = true;
+          break;
+        }
+        if (c.vx === 0 && c.vy === 0 && c.wx === 0 && c.wy === 0) break;     // 수구가 멈추면 끝
+      }
+    } finally {
+      state.balls = saved.balls; state.shot = saved.shot; state.rec = saved.rec; state.silent = saved.silent; state.spin = saved.spin;
+    }
+    return !shot.foul && shot.atSecond !== null && shot.atSecond >= shot.required ? shot.t : 0;   // 득점이면 걸린 초 (아니면 0)
+  }
+  // 정석 적용: 조준 · 당점 · 파워(예상선용)를 맞추고, 두께 · 당점을 글씨로
+  function applyBook(b, d, sp, p, note) {
+    const cue = shooterBall();
+    bookSim(cue, d, sp, p);                      // 실제로 첫 공에 닿는 두께 · 쿠션 먼저인지 (book.last)
+    const fc = book.last, fb = fc && state.balls.find(function (x) { return x.id === fc.id; });
+    aimDir.x = d.x; aimDir.y = d.y;
+    thick.locked = fb && !fc.bank ? fb : null; thick.setDir = thick.locked ? { x: aimDir.x, y: aimDir.y } : null;
+    state.spin = { x: sp[0], y: sp[1] }; updateSpinLabel(); drawSpin();
+    state.lastPower = p;
+    updateThickInfo();
+    const side = !fc || Math.abs(fc.v) < 4 ? "" : fc.v > 0 ? " 오른쪽" : " 왼쪽";
+    const spl = document.getElementById("spinLabel").textContent.replace(/^당점 · /, "");
+    const what = !fb ? "" : (fc.bank ? "쿠션 " + fc.bank + "번 먼저 → " : "") + ballName(fb) + " " + thickFraction(fc.f) + " 두께" + side;
+    state.message = "📘 정석: " + what + " · 당점 " + spl +
+      " · 파워 " + Math.round(p * 100) + "%" + (note ? " · " + note : "") + " (조준 · 당점을 맞춰 두었어요)";
+    updateHUD();
+  }
+  // 연습 문제 힌트에서 정석의 첫 공 · 두께를 읽음 (예: "노란 공 오른쪽을 1/2 두께로", "노란 공 두껍게(3/4)")
+  function parseBookHint(h) {
+    if (!h) return null;
+    const out = {};
+    const m = h.match(/(노란|빨간|흰)\s*공/);
+    if (m) out.ball = m[1] === "노란" ? "yellow" : m[1] === "빨간" ? "red" : "white";
+    const f = h.match(/(\d)\s*\/\s*(\d+)/);
+    if (f) out.f = Number(f[1]) / Number(f[2]);
+    else if (/정면/.test(h)) out.f = 1;
+    else if (/두껍/.test(h)) out.thick = "thick";
+    else if (/얇/.test(h)) out.thick = "thin";
+    out.bank = /쿠션을?\s*먼저|뱅크/.test(h);
+    return out;
+  }
+  function ballName(b) { return b.palette === "white" ? "흰 공" : b.palette === "yellow" ? "노란 공" : "빨간 공"; }
+  function bookAvailable() { return !!(state.practice || state.solo) && !state.fh; }
+  function findBook() {
+    if (!bookAvailable() || state.shooting || state.replay || !allStopped()) return;
+    const cue = shooterBall();
+    if (!cue) return;
+    const gen = ++book.gen;
+    book.busy = true;
+    const objs = objectBallsFor(cue);
+    const pref = state.practice ? parseBookHint(STAGES[state.practice.mode][state.practice.idx].hint) : null;   // 연습 문제: 힌트의 정석 쪽으로
+    function list(powers) {
+      const out = [];
+      for (const p of powers) for (const b of objs) for (const f of BOOK_F) for (const side of (f === 1 ? [0] : [-1, 1]))
+        for (const sx of BOOK_SX) for (const sy of BOOK_SY)
+          out.push({ b: b, f: f, off: side * (1 - f) * 2 * R, sp: [sx, sy], p: p });
+      return out;
+    }
+    const cand = list(BOOK_P);
+    const wins = [];
+    let i = 0;
+    state.message = "📘 정석 찾는 중… 0%"; updateHUD();
+    function finish() {
+      book.busy = false;
+      if (gen !== book.gen) return;
+      if (!wins.length) { state.message = "📘 이 배치는 표준 두께 · 당점으로 맞는 길을 못 찾았어요 · 공을 조금 옮겨 보세요"; updateHUD(); return; }
+      // 정석다운 샷: 짧은 길(빨리 득점) · 단순한 당점 · 너무 세지 않은 파워 · 아주 얇거나 두꺼운 두께는 덜 · 공보다 쿠션 먼저는 덜
+      wins.forEach(function (w) {
+        w.cost = w.t * 0.25 + Math.hypot(w.sp[0], w.sp[1]) * 0.3 + Math.abs(w.p - 0.7) * 0.6 + (w.f === 0.125 || w.f === 0.875 ? 0.15 : 0) +
+                 (w.bank && !(pref && pref.bank) ? 1 : 0);
+        if (pref && !pref.bank) {                                                 // 연습 문제: 힌트와 다른 공 · 두께면 덜
+          if (pref.ball && w.b.palette !== pref.ball) w.cost += 1.2;
+          if (pref.f !== undefined) w.cost += Math.min(1, Math.abs(w.f - pref.f) * 4) * 0.9;
+          if (pref.thick === "thick" && w.f < 0.6) w.cost += 0.8;
+          if (pref.thick === "thin" && w.f > 0.4) w.cost += 0.8;
+        }
+      });
+      wins.sort(function (a, b) { return a.cost - b.cost; });
+      // 정석 후보(앞쪽 150개)를 흔들어 봄: 두께 ±1/16 · 파워 ±10% · 좌우 당점 ±0.5팁 → 몇 번 맞는지
+      const top = wins.slice(0, 150);
+      top.forEach(function (w) {
+        let rob = 0;
+        const dd = R * 2 / 16;
+        [[dd, 0, 0], [-dd, 0, 0], [0, 0.1, 0], [0, -0.1, 0], [0, 0, 1 / 6], [0, 0, -1 / 6]].forEach(function (j) {
+          const p = Math.max(0.2, Math.min(1, w.p + j[1]));
+          if (bookSim(cue, bookDir(cue, w.b, w.off + j[0]), [Math.max(-1, Math.min(1, w.sp[0] + j[2])), w.sp[1]], p)) rob++;
+        });
+        w.rob = rob;
+      });
+      top.sort(function (a, b) { return (Math.min(5, b.rob) - b.cost) - (Math.min(5, a.rob) - a.cost); });   // 잘 맞고(5/6 이상은 같게) 짧고 단순한 길 · 힌트에 가까운 쪽
+      const w = top[0];
+      applyBook(w.b, bookDir(cue, w.b, w.off), w.sp, w.p, "조금 빗나가도 " + w.rob + "/6 성공");
+    }
+    function chunk() {
+      if (gen !== book.gen) { book.busy = false; return; }
+      if (state.shooting || !allStopped()) { book.busy = false; return; }    // 그 사이에 쳤으면 그만
+      const t0 = performance.now();
+      while (i < cand.length && performance.now() - t0 < 25) {
+        const k = cand[i++];
+        k.t = bookSim(cue, bookDir(cue, k.b, k.off), k.sp, k.p);
+        if (k.t) { k.bank = !!(book.last && book.last.bank); wins.push(k); }
+      }
+      if (i < cand.length) {
+        const pct = Math.round(i / cand.length * 100);
+        state.message = "📘 정석 찾는 중… " + pct + "%"; updateHUD();
+        setTimeout(chunk, 0);
+      } else finish();
+    }
+    setTimeout(chunk, 0);
+  }
   // ---- 공 이동 보기 (옵션): 지금 조준 · 당점 · 강도로 미리 굴려 본 모든 공의 길과 멈출 자리 ----
   function drawMoveGuide(a) {
     if (!state.showMove || state.shooting) return;
@@ -2995,9 +3209,11 @@
   function shoot(dx, dy, power, source, opts) {
     const cue = shooterBall();
     if (!cue) return;
+    if (source !== "net" && !netMyTurn()) return;   // 함께 하기: 내 차례가 아니면 칠 수 없음
     // 초크: 칠한 뒤 3번 넘게 치면 무작위로 삑사리 (당점이 가장자리일수록, 오래 안 칠할수록 잘 남)
     let miscue = false;
-    if (!state.fh) {
+    if (source === "net") miscue = !!(opts && opts.netMiscue);          // 함께 하기: 친 사람 기기에서 정한 결과 그대로
+    else if (!state.fh) {
       if (chalk.n >= 3) {
         const off = Math.hypot(state.spin.x, state.spin.y);
         const pr = Math.min(0.6, (0.15 + 0.07 * (chalk.n - 3)) * (0.5 + off));
@@ -3006,7 +3222,7 @@
       chalk.n += 1;
       updateChalkBtn();
     }
-    if (miscue) {                              // 팁이 미끄러짐: 공이 맞는 강도는 그대로, 방향이 틀어지고 회전이 거의 안 걸림
+    if (miscue && source !== "net") {        // 팁이 미끄러짐: 공이 맞는 강도는 그대로, 방향이 틀어지고 회전이 거의 안 걸림
       const a = Math.atan2(dy, dx) + (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 7) * Math.PI / 180;
       dx = Math.cos(a); dy = Math.sin(a);
       state.spin = { x: state.spin.x * 0.3 + (Math.random() - 0.5) * 0.3, y: state.spin.y * 0.3 };
@@ -3014,6 +3230,10 @@
     // 큐 팁 충돌: 당점 오프셋(최대 공 반지름의 0.5 = 3팁)에 따라
     //   상하 회전 R·ω = 2.5·V·(h/R), 좌우 회전 R·ω = 2.5·V·(s/R)
     //   (h/R = 0.4 지점이 자연 구름, 중앙 = 스턴/미끄럼)
+    if (net.on && source !== "net") net.lastShooter = null;   // 방장이 직접 침
+    if (net.on && source !== "net")             // 함께 하기: 다른 기기도 같은 샷을 굴리도록 (치기 직전 공 자리 · 삑사리 반영한 방향 · 당점)
+      netSend({ t: "shot", dx: dx, dy: dy, power: power, src: source, follow: opts && opts.follow, v0: opts && opts.v0,
+                sx: state.spin.x, sy: state.spin.y, elev: state.elev || 0, miscue: miscue, balls: netBalls() });
     const fr = opts && typeof opts.follow === "number" ? Math.max(0, Math.min(1, opts.follow)) : null;
     const style = fr === null ? stroke.style : (fr >= 0.5 ? "follow" : "cut");
     const v = PHYS.maxV * power;
@@ -3087,6 +3307,18 @@
   }
 
   function endShot() {
+    const s = state.shot;
+    const mine = net.on && s && s.source !== "net";
+    endShotCore();
+    if (!net.on) return;
+    if (mine) { netSend({ t: "end", s: netSnapshot() }); netTurnMsg(); updateHUD(); }   // 친 사람 기기의 결과(공 자리 · 점수 · 차례)가 기준
+    else if (net.pendingEnd) { const pe = net.pendingEnd; net.pendingEnd = null; netApply(pe); }
+    else {                                        // 결과가 아직 안 옴 → 잠깐 기다렸다가 그래도 없으면 내 계산대로
+      clearTimeout(net.waitTimer);
+      net.waitTimer = setTimeout(function () { if (net.waitEnd) { net.waitEnd = false; netTurnMsg(); updateHUD(); } }, 4000);
+    }
+  }
+  function endShotCore() {
     const s = state.shot;
     state.shooting = false;
     state.shot = null;
@@ -5179,6 +5411,7 @@
     const rpOn = replayBtnEl.classList.contains("on");             // 작은 아이콘 버튼: 재생 중이면 ✕(닫기)
     if (miniReplayEl.textContent !== (rpOn ? "✕" : "▶")) miniReplayEl.textContent = rpOn ? "✕" : "▶";
     miniReplayEl.classList.toggle("on", rpOn);
+    { const mb = document.getElementById("miniBook"), want = bookAvailable() ? "" : "none"; if (mb && mb.style.display !== want) mb.style.display = want; }
     ctx.clearRect(0, 0, TW, TH);
     state.sys = (pointsOn() && !state.fh && !state.shooting && !state.replay && allStopped())
       ? calcSystem() : null;
@@ -5278,6 +5511,7 @@
     o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.17);
   }
   function clockExpire() {
+    if (net.on) return;                           // 함께 하기: 샷 클락은 쓰지 않음 (기기마다 시간이 달라 차례가 어긋남)
     const t = state.turn;
     if (sk.active) skCancel("");
     cancelStrike();
@@ -5417,7 +5651,7 @@
         el.classList.remove("win");
         continue;
       }
-      document.getElementById("n" + p).textContent = "플레이어 " + (p + 1);
+      document.getElementById("n" + p).textContent = netName(p) || "플레이어 " + (p + 1);
       document.getElementById("s" + p).textContent = state.scores[p];
       document.getElementById("t" + p).textContent = "/ " + state.target;
       // 항목별 span: 윗줄에서는 ' · '로 한 줄, 양옆 칸에서는 항목마다 한 줄 (CSS)
@@ -5472,6 +5706,7 @@
     if (camGestureDown(e)) return;                 // 3D: 두 손가락 · 오른쪽 버튼 = 카메라
     if (state.replay) { closeReplay(); return; }   // 테이블 클릭 = 리플레이 닫기
     if (state.shooting || !allStopped()) return;
+    if (!netMyTurn()) return;                      // 함께 하기: 내 차례가 아니면 공 · 큐를 만질 수 없음
     const p = toLogical(e);
     pointer.x = p.x; pointer.y = p.y; pointer.inside = true;
     const b = ballAt(p.x, p.y);
@@ -5830,7 +6065,7 @@
     // 팁 끝 둥글게 + 하이라이트
     g.beginPath(); g.ellipse(cx, 0.8, dia(0) / 2, 1.6, 0, 0, Math.PI * 2); g.fillStyle = "#4f8ad6"; g.fill();
   }
-  function canStroke() { return !state.shooting && !state.strike && allStopped() && !state.over && !place.ball && !state.replay; }
+  function canStroke() { return !state.shooting && !state.strike && allStopped() && !state.over && !place.ball && !state.replay && netMyTurn(); }
   function resetStroke() { if (sk.active && sk.src === "panel") skCancel(""); stroke.active = false; stroke.power = 0; }
   // 오른쪽 패널도 테이블 큐와 같은 방식: 아래로 당긴 뒤 위로 밀어 시작점을 지나면 임팩트
   // 오른쪽 큐 패널의 큐 위치(px, + = 아래로 당김, - = 위로 밀어 앞으로 나감)
@@ -6273,6 +6508,8 @@
         !(e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT"))) applyChalk();
     if ((e.key === "v" || e.key === "V") && !e.ctrlKey && !e.altKey && !e.metaKey &&
         !(e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT"))) cycleView();
+    if ((e.key === "g" || e.key === "G") && !e.ctrlKey && !e.altKey && !e.metaKey &&
+        !(e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT"))) findBook();
     if ((e.key === "m" || e.key === "M") && !e.ctrlKey && !e.altKey && !e.metaKey &&
         !(e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT"))) toggleMove();
     // 3D 카메라: +/− 가까이 · 멀리, ↑/↓ 위에서 · 아래에서
@@ -6343,6 +6580,7 @@
     if (!view3.on || !idle3D(now) || now - lastDraw >= 125) { render(); lastDraw = now; }
     updateClock();
     updateRollSound();
+    netAimTick(now);
     requestAnimationFrame(loop);
   }
   let lastDraw = 0, lastInput = 0;
@@ -6359,12 +6597,266 @@
     return allStopped();
   }
 
+  // ---------- 함께 하기: PeerJS(WebRTC) 방 코드 4자리 · 방장이 중계 ----------
+  //   방장(seat 0) · 플레이어 2(seat 1) · 관전(-1) · 최대 4명
+  //   샷: 친 사람 기기가 {치기 직전 공 자리 · 방향 · 파워 · 당점}을 보내면 모두 같은 물리로 굴리고,
+  //       공이 멈추면 친 사람 기기의 결과(공 자리 · 점수 · 차례)로 맞춤 → 기기마다 계산이 조금 달라도 어긋나지 않음
+  const NET_PREFIX = "kiho-billiards-v1-", NET_MAX = 4;
+  const netModalEl = document.getElementById("netModal");
+  function loadPeerJS() {
+    if (window.Peer) return Promise.resolve();
+    return new Promise(function (res, rej) {
+      const sc = document.createElement("script");
+      sc.src = "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js";
+      sc.onload = function () { window.Peer ? res() : rej(new Error("no Peer")); };
+      sc.onerror = function () { rej(new Error("load")); };
+      document.head.appendChild(sc);
+    });
+  }
+  function netMyName() {
+    const v = (document.getElementById("netName").value || "").trim().slice(0, 10);
+    return v || (net.host ? "방장" : "손님");
+  }
+  function netName(p) {
+    if (!net.on) return "";
+    const m = net.members.find(function (x) { return x.seat === p; });
+    return m ? m.name : (p === 1 ? "기다리는 중…" : "");
+  }
+  function netDeny(msg) { state.message = "📶 " + msg; updateHUD(); }
+  function netStatus(html) { document.getElementById("netStatus").innerHTML = html; }
+  function netBalls() { return state.balls.map(function (b) { return { id: b.id, kind: b.kind, owner: b.owner, palette: b.palette, x: b.x, y: b.y }; }); }
+  function netSnapshot() {
+    return { mode: state.mode, table: state.table, target: state.target, balls: netBalls(), turn: state.turn,
+             scores: state.scores.slice(), innings: state.innings.slice(), run: state.run, highRun: state.highRun.slice(),
+             over: state.over, message: state.message };
+  }
+  function netSetBalls(list) {
+    list.forEach(function (q) {
+      const b = state.balls.find(function (x) { return x.id === q.id; });
+      if (b) { b.x = q.x; b.y = q.y; b.vx = b.vy = b.wx = b.wy = b.S = 0; }
+    });
+  }
+  function netApply(s) {                         // 받은 판 상태로 맞춤
+    net.applying = true; net.waitEnd = false; clearTimeout(net.waitTimer);
+    try {
+      if (state.shooting || state.strike) abortShot();
+      if (state.practice || state.solo || state.fh || state.mode !== s.mode || state.table !== s.table) {
+        state.practice = null; resetCommon(s.mode, s.table); updatePracticeBar(); fitLayout();
+      }
+      state.target = s.target;
+      state.balls = s.balls.map(function (q) { uid = Math.max(uid, q.id); return { id: q.id, kind: q.kind, owner: q.owner, palette: q.palette, x: q.x, y: q.y, vx: 0, vy: 0, r: R, wx: 0, wy: 0, S: 0 }; });
+      state.turn = s.turn; state.scores = s.scores.slice(); state.innings = s.innings.slice(); state.run = s.run;
+      state.highRun = s.highRun.slice(); state.over = s.over;
+      if (s.message) state.message = s.message;
+      buildTargetSel();
+    } finally { net.applying = false; }
+    netTurnMsg();
+    updateHUD();
+  }
+  function netTurnMsg() {
+    if (!net.on || state.over) return;
+    const mine = net.seat === state.turn, who = netName(state.turn) || "플레이어 " + (state.turn + 1);
+    const base = (state.message || "").replace(/ · (내 차례|.+ 차례 · 관전 중|.+ 차례)$/, "");
+    state.message = base + " · " + (mine ? "내 차례" : net.seat < 0 ? who + " 차례 · 관전 중" : who + " 차례");
+  }
+  function netSend(msg, except) {
+    if (!net.on) return;
+    if (net.host) net.conns.forEach(function (c) { if (c !== except && c.open) { try { c.send(msg); } catch (e) {} } });
+    else if (net.hostConn && net.hostConn.open) { try { net.hostConn.send(msg); } catch (e) {} }
+  }
+  // 받은 메시지 처리 (방장은 처리 후 나머지에게 중계)
+  function netHandle(m, from) {
+    if (!m || !m.t) return;
+    if (net.host && from && ["aim", "shot", "end"].indexOf(m.t) >= 0) {
+      const mem = net.members.find(function (x) { return x.conn === from; });
+      if (!mem || mem.seat < 0) return;
+      if (m.t === "end") { if (net.lastShooter !== from) return; }                       // 결과는 방금 친 사람 것만
+      else if (mem.seat !== state.turn || net.waitEnd) return;                              // 조준 · 샷은 차례인 플레이어만
+      if (m.t === "shot") net.lastShooter = from;
+      netSend(m, from);
+    }
+    if (m.t === "welcome") { net.seat = m.seat; net.members = m.members; netApply(m.s); netRender(); return; }
+    if (m.t === "members") { net.members = m.members; const me = m.members.find(function (x) { return x.you; }); netRender(); updateHUD(); return; }
+    if (m.t === "seat") { net.seat = m.seat; netTurnMsg(); updateHUD(); netRender(); return; }
+    if (m.t === "full") { netStatus("방이 가득 찼어요 (최대 " + NET_MAX + "명)"); netLeave(true); return; }
+    if (m.t === "new") { netApply(m.s); return; }
+    if (m.t === "aim") {
+      if (netMyTurn() || state.shooting || state.strike) return;
+      aimDir.x = m.dx; aimDir.y = m.dy;
+      state.spin = { x: m.sx, y: m.sy }; state.elev = m.elev || 0; updateSpinLabel(); drawSpin();
+      if (m.balls) netSetBalls(m.balls);
+      lastInput = performance.now();
+      return;
+    }
+    if (m.t === "shot") {
+      if (state.shooting || state.strike) abortShot();
+      net.waitEnd = true;
+      netSetBalls(m.balls);
+      state.spin = { x: m.sx, y: m.sy }; state.elev = m.elev || 0;
+      aimDir.x = m.dx; aimDir.y = m.dy;
+      shoot(m.dx, m.dy, m.power, "net", { follow: m.follow, v0: m.v0, netMiscue: m.miscue });
+      return;
+    }
+    if (m.t === "end") {
+      if (state.shooting) {                       // 아직 굴러가는 중 → 멈추면 맞춤 (너무 늦으면 바로)
+        net.pendingEnd = m.s;
+        clearTimeout(net.endTimer);
+        net.endTimer = setTimeout(function () { if (net.pendingEnd) { const pe = net.pendingEnd; net.pendingEnd = null; netApply(pe); } }, 2500);
+      } else netApply(m.s);
+      return;
+    }
+  }
+  function netPublicMembers(forConn) {
+    return net.members.map(function (x) { return { name: x.name, seat: x.seat, host: !!x.host, you: x.conn === forConn }; });
+  }
+  function netBroadcastMembers() {
+    net.conns.forEach(function (c) { if (c.open) { try { c.send({ t: "members", members: netPublicMembers(c) }); } catch (e) {} } });
+    net.members.forEach(function (x) { if (x.host) x.you = true; });
+    netRender(); updateHUD();
+  }
+  function netRender() {
+    const box = document.getElementById("netMembers");
+    box.innerHTML = net.on ? net.members.map(function (x) {
+      const role = x.seat === 0 ? "플레이어 1 · 흰 공" : x.seat === 1 ? "플레이어 2 · 노란 공" : "관전";
+      const me = net.host ? x.host : x.you;
+      return '<div class="' + (me ? "me" : "") + '"><span>' + (x.host ? "👑 " : "") + escapeHtml(x.name) + (me ? " (나)" : "") + "</span><span>" + role + "</span></div>";
+    }).join("") : "";
+    document.getElementById("netSetup").style.display = net.on || net.peer ? "none" : "";
+    document.getElementById("netLeave").style.display = net.on || net.peer ? "" : "none";
+    const bd = document.getElementById("netBadge");
+    bd.classList.toggle("hidden", !net.on);
+    if (net.on) {
+      bd.textContent = "📶 " + net.code + " · " + net.members.length + "명" + (net.seat < 0 ? " · 관전" : "");
+      bd.classList.toggle("wait", !net.members.some(function (x) { return x.seat === 1; }));
+    }
+  }
+  function escapeHtml(t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  // 방 만들기
+  function netHost(mode) {
+    netLeave(true);
+    netStatus("연결 준비 중…");
+    loadPeerJS().then(function () {
+      const tryOpen = function (left) {
+        const code = String(Math.floor(1000 + Math.random() * 9000));
+        const peer = new window.Peer(NET_PREFIX + code, { debug: 0 });
+        net.peer = peer;
+        peer.on("open", function () {
+          net.on = true; net.host = true; net.seat = 0; net.code = code;
+          net.members = [{ name: netMyName(), seat: 0, host: true, you: true, conn: null }];
+          netStatus('방 코드<span class="code">' + code + "</span>다른 기기에서 이 코드로 들어오세요");
+          if (state.practice || state.solo || state.fh || state.mode !== mode) { net.applying = true; newGame(mode, DEFAULT_TABLE[mode]); net.applying = false; }
+          netTurnMsg(); netRender(); updateHUD();
+        });
+        peer.on("connection", function (conn) {
+          conn.on("open", function () {
+            const dup = net.conns.find(function (c) { return c !== conn && c.peer === conn.peer; });   // 같은 기기가 다시 연결 → 예전 것 정리
+            if (dup) { netDrop(dup, true); try { dup.close(); } catch (e) {} }                       // 자리(플레이어 2)는 새 연결이 이어받음
+            if (net.members.length >= NET_MAX) { try { conn.send({ t: "full" }); } catch (e) {} setTimeout(function () { conn.close(); }, 300); return; }
+            net.conns.push(conn);
+            const seat = net.members.some(function (x) { return x.seat === 1; }) ? -1 : 1;
+            const mem = { name: "손님", seat: seat, host: false, conn: conn };
+            net.members.push(mem);
+            conn.on("data", function (m) {
+              if (m && m.t === "hello") { mem.name = String(m.name || "손님").slice(0, 10); netBroadcastMembers(); return; }
+              netHandle(m, conn);
+            });
+            conn.on("close", function () { netDrop(conn); });
+            conn.on("error", function () { netDrop(conn); });
+            try { conn.send({ t: "welcome", seat: seat, members: netPublicMembers(conn), s: netSnapshot() }); } catch (e) {}
+            netBroadcastMembers();
+          });
+        });
+        peer.on("error", function (err) {
+          if (err && err.type === "unavailable-id" && left > 0) { try { peer.destroy(); } catch (e) {} tryOpen(left - 1); return; }
+          netStatus("연결 오류: " + (err && err.type ? err.type : "알 수 없음") + " · 인터넷 연결을 확인하세요");
+        });
+        peer.on("disconnected", function () { try { peer.reconnect(); } catch (e) {} });
+      };
+      tryOpen(5);
+    }).catch(function () { netStatus("연결 도구를 불러오지 못했어요 · 인터넷 연결을 확인하세요"); });
+  }
+  function netDrop(conn, silent) {
+    if (!net.host) return;
+    const i = net.conns.indexOf(conn);
+    if (i < 0) return;
+    net.conns.splice(i, 1);
+    const mem = net.members.find(function (x) { return x.conn === conn; });
+    net.members = net.members.filter(function (x) { return x.conn !== conn; });
+    if (silent) return;
+    if (mem && mem.seat === 1) {                  // 플레이어 2가 나가면 먼저 들어온 관전자가 이어서
+      const next = net.members.find(function (x) { return x.seat < 0; });
+      if (next) { next.seat = 1; try { next.conn.send({ t: "seat", seat: 1 }); } catch (e) {} }
+    }
+    state.message = "📶 " + (mem ? mem.name : "참가자") + " 님이 나갔어요"; netTurnMsg();
+    netBroadcastMembers();
+  }
+  // 방 들어가기
+  function netJoin(code) {
+    code = String(code || "").replace(/\D/g, "");
+    if (code.length !== 4) { netStatus("방 코드 4자리를 입력하세요"); return; }
+    netLeave(true);
+    netStatus("방 찾는 중…");
+    loadPeerJS().then(function () {
+      const peer = new window.Peer({ debug: 0 });
+      net.peer = peer;
+      peer.on("open", function () {
+        const conn = peer.connect(NET_PREFIX + code, { reliable: true });
+        net.hostConn = conn;
+        conn.on("open", function () {
+          net.on = true; net.host = false; net.code = code;
+          conn.send({ t: "hello", name: netMyName() });
+          netStatus("방 " + code + "에 들어왔어요");
+          netRender();
+        });
+        conn.on("data", function (m) { netHandle(m, null); });
+        conn.on("close", function () { if (net.on) { netLeave(true); state.message = "📶 방장과 연결이 끊겼어요"; updateHUD(); netStatus("방장과 연결이 끊겼어요"); } });
+      });
+      peer.on("error", function (err) {
+        netStatus(err && err.type === "peer-unavailable" ? "방 " + code + "을(를) 찾을 수 없어요 · 코드를 확인하세요" : "연결 오류: " + (err && err.type ? err.type : "알 수 없음"));
+        if (!net.on) { try { peer.destroy(); } catch (e) {} net.peer = null; netRender(); }
+      });
+    }).catch(function () { netStatus("연결 도구를 불러오지 못했어요 · 인터넷 연결을 확인하세요"); });
+  }
+  function netLeave(quiet) {
+    const was = net.on;
+    try { net.conns.forEach(function (c) { c.close(); }); } catch (e) {}
+    try { if (net.hostConn) net.hostConn.close(); } catch (e) {}
+    try { if (net.peer) net.peer.destroy(); } catch (e) {}
+    clearTimeout(net.endTimer); clearTimeout(net.waitTimer);
+    Object.assign(net, { on: false, host: false, peer: null, conns: [], hostConn: null, seat: -1, code: "", members: [], pendingEnd: null, waitEnd: false });
+    if (!quiet) netStatus("");
+    netRender();
+    if (was) { state.message = "📶 함께 하기를 끝냈어요"; updateHUD(); }
+  }
+  // 내 차례일 때 조준 · 당점 · 공 자리를 다른 기기에 (초당 약 12번까지)
+  function netAimTick(now) {
+    if (!net.on || !netMyTurn() || state.shooting || state.strike || net.seat < 0) return;
+    if (now - net.aimT < 80) return;
+    const key = [aimDir.x.toFixed(4), aimDir.y.toFixed(4), state.spin.x.toFixed(3), state.spin.y.toFixed(3), state.elev || 0,
+                 state.balls.map(function (b) { return b.x.toFixed(1) + "," + b.y.toFixed(1); }).join(";")].join("|");
+    if (key === net.aimKey) return;
+    net.aimKey = key; net.aimT = now;
+    netSend({ t: "aim", dx: aimDir.x, dy: aimDir.y, sx: state.spin.x, sy: state.spin.y, elev: state.elev || 0, balls: netBalls() });
+  }
+  document.getElementById("netOpen").addEventListener("click", function () { hideMenu(); netModalEl.classList.remove("hidden"); netRender(); });
+  document.getElementById("netBadge").addEventListener("click", function () { netModalEl.classList.remove("hidden"); netRender(); });
+  document.getElementById("netClose").addEventListener("click", function () { netModalEl.classList.add("hidden"); });
+  document.getElementById("netHost3").addEventListener("click", function () { netHost(3); });
+  document.getElementById("netHost4").addEventListener("click", function () { netHost(4); });
+  document.getElementById("netJoin").addEventListener("click", function () { netJoin(document.getElementById("netCode").value); });
+  document.getElementById("netCode").addEventListener("keydown", function (e) { if (e.key === "Enter") netJoin(this.value); e.stopPropagation(); });
+  document.getElementById("netName").addEventListener("keydown", function (e) { e.stopPropagation(); });
+  document.getElementById("netLeave").addEventListener("click", function () { netLeave(); });
+  { const nm = document.getElementById("netName"); nm.value = prefs.netName || ""; nm.addEventListener("change", function () { prefs.netName = nm.value.trim().slice(0, 10); savePrefs(); }); }
+  window.addEventListener("beforeunload", function () { if (net.on) netLeave(true); });
+
   // 자동 테스트용 (window.__BILL_TEST__ 가 있을 때만 노출)
   if (window.__BILL_TEST__) {
     window.__bill = { state: state, PHYS: PHYS, PHYS_DEFAULT: PHYS_DEFAULT, aimDir: aimDir, shoot: shoot,
       physicsStep: physicsStep, allStopped: allStopped, endShot: endShot, trackShot: trackShot,
       startPractice: startPractice, STAGES: STAGES, newGame: newGame, stroke: stroke,
-      predictPath: predictPath, clock: clock, startSolo: startSolo, setSoloCue: setSoloCue, startFh: startFh, fhAnswer: fhAnswer, fhNewQuestion: fhNewQuestion, calcSystem: calcSystem, shooterBall: shooterBall,
+      predictPath: predictPath, bookSim: bookSim, bookDir: bookDir, clock: clock, startSolo: startSolo, setSoloCue: setSoloCue, startFh: startFh, fhAnswer: fhAnswer, fhNewQuestion: fhNewQuestion, calcSystem: calcSystem, shooterBall: shooterBall,
+      net: net, netHost: netHost, netJoin: netJoin, netLeave: netLeave,
       geo: function () { return { PLAY: PLAY, R: R, TW: TW, TH: TH, SCALE: SCALE }; }, toScreen: toScreen, setView3D: setView3D, cycleView: cycleView, view3: view3 };
   }
   // ---------- 설정 저장 / 복원 (localStorage) ----------
@@ -6440,6 +6932,7 @@
   document.getElementById("chalkBtn").addEventListener("click", applyChalk);
   document.getElementById("miniChalk").addEventListener("click", applyChalk);
   document.getElementById("moveBtn").addEventListener("click", toggleMove);
+  document.querySelectorAll(".bookBtn").forEach(function (b) { b.addEventListener("click", findBook); });
   document.getElementById("miniMove").addEventListener("click", toggleMove);
   document.getElementById("viewBtn").addEventListener("click", cycleView);
   document.getElementById("miniView").addEventListener("click", cycleView);
