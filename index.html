@@ -157,6 +157,12 @@
   .netbadge{position:absolute;left:6px;bottom:6px;z-index:3;padding:2px 8px;border-radius:8px;background:rgba(14,18,23,.9);border:1px solid rgba(255,255,255,.15);
     color:#fff;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
   .netbadge.hidden{display:none}
+  .bookbadge{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);z-index:3;max-width:92%;box-sizing:border-box;padding:3px 10px;border-radius:8px;
+    background:rgba(10,20,35,.9);border:1px solid rgba(110,190,255,.55);color:#bfe3ff;font-size:12px;font-weight:700;cursor:pointer;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bookbadge:hover{border-color:#8cc8ff}
+  .bookbadge.hidden{display:none}
+  body.mobile .bookbadge{font-size:10px;padding:2px 7px}
   .netbadge.wait{color:#ffd84a}
   /* 릴리즈 노트 창 (메뉴 위에 뜸) */
   .notesmenu{z-index:12}
@@ -664,6 +670,7 @@
       </div>
       <div id="moveTime" class="movetime hidden"></div>
       <div id="netBadge" class="netbadge hidden" title="함께 하기 · 누르면 참가자 보기"></div>
+      <div id="bookBadge" class="bookbadge hidden" title="연습: 이 배치의 정석 · 누르면 조준 · 당점을 정석대로 맞춤 (G)"></div>
       <div id="thickToast"></div>
     </div>
     <div id="sideR" class="sidecol"></div>
@@ -1488,6 +1495,12 @@
       g2.beginPath(); g2.arc(SP_C, SP_C, LR * k / 3, 0, Math.PI * 2); g2.stroke();
     }
 
+    if (typeof bookShown === "function" && bookShown()) {   // 연습: 정석 당점 (파란 고리)
+      const bx = SP_C + book.res.sp[0] * LR, by = SP_C - book.res.sp[1] * LR;
+      g2.beginPath(); g2.arc(bx, by, 8, 0, Math.PI * 2);
+      g2.lineWidth = 3; g2.strokeStyle = "rgba(255,255,255,.9)"; g2.stroke();
+      g2.lineWidth = 2; g2.strokeStyle = "#2f8cff"; g2.stroke();
+    }
     const dx = SP_C + state.spin.x * LR;
     const dy = SP_C - state.spin.y * LR;
     g2.beginPath();
@@ -1520,16 +1533,17 @@
     updateSpinLabel();
   }
 
-  function updateSpinLabel() {
-    const sx = state.spin.x, sy = state.spin.y;
+  function spinTipText(sx, sy) {
     const parts = [];
     if (sy > 0.15) parts.push("상단(밀기)");
     else if (sy < -0.15) parts.push("하단(끌기)");
     if (sx > 0.15) parts.push("우");
     else if (sx < -0.15) parts.push("좌");
     const tip = Math.round(Math.hypot(sx, sy) * 3 * 10) / 10;   // 0~3팁
-    document.getElementById("spinLabel").textContent =
-      "당점 · " + (parts.length ? parts.join(" ") + " " + tip + "팁" : "중앙");
+    return parts.length ? parts.join(" ") + " " + tip + "팁" : "중앙";
+  }
+  function updateSpinLabel() {
+    document.getElementById("spinLabel").textContent = "당점 · " + spinTipText(state.spin.x, state.spin.y);
   }
   spinCvs.addEventListener("dblclick", function () {
     state.spin.x = 0; state.spin.y = 0; drawSpin(); updateSpinLabel();
@@ -3027,7 +3041,7 @@
   // ---- 연습: 정석 두께 · 당점 찾기 ----
   //   지금 배치에서 목적구마다 표준 두께(정면 ~ 1/8, 좌우) × 표준 당점(상·중·하 × 좌우 0~3팁) × 파워를 실제 물리로 굴려 보고,
   //   득점되는 샷 중 조금 흔들어도(두께 ±1/16 · 파워 ±10%) 잘 맞는 샷을 정석으로 고름 → 조준 · 당점을 맞춰 두고 글씨로 알려 줌
-  const book = { gen: 0, busy: false };
+  const book = { gen: 0, busy: false, key: "", res: null, resKey: "", seenKey: "", stableT: 0, pct: 0, vis: false, applyWhenDone: false };
   const BOOK_F = [1, 0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125];
   const BOOK_SX = [0, 1 / 3, -1 / 3, 2 / 3, -2 / 3, 0.9, -0.9];
   const BOOK_SY = [1 / 3, 0, -1 / 3];
@@ -3113,29 +3127,36 @@
   }
   function ballName(b) { return b.palette === "white" ? "흰 공" : b.palette === "yellow" ? "노란 공" : "빨간 공"; }
   function bookAvailable() { return !!(state.practice || state.solo) && !state.fh; }
-  function findBook() {
+  // 지금 판(공 자리 · 수구 · 큐 높이)이 같은지 비교하는 열쇠
+  function bookKey() {
+    const cue = shooterBall();
+    return [state.mode, state.table, cue ? cue.id : 0, state.elev || 0, state.practice ? state.practice.idx : "s",
+            state.balls.map(function (b) { return b.x.toFixed(1) + "," + b.y.toFixed(1); }).join(";")].join("|");
+  }
+  // apply: 찾은 뒤 조준 · 당점까지 맞춤 (버튼 · G 키) / 아니면 보여 주기만 (연습 중 자동)
+  function findBook(apply) {
     if (!bookAvailable() || state.shooting || state.replay || !allStopped()) return;
     const cue = shooterBall();
     if (!cue) return;
+    const key = bookKey();
+    if (apply && book.resKey === key) {                                    // 이미 찾아 둠 → 바로
+      if (book.res) applyBookRes(book.res);
+      else { state.message = "📘 이 배치는 표준 두께 · 당점으로 맞는 길을 못 찾았어요 · 공을 조금 옮겨 보세요"; updateHUD(); }
+      return;
+    }
+    if (book.busy && book.key === key) { if (apply) { book.applyWhenDone = true; state.message = "📘 정석 찾는 중…"; updateHUD(); } return; }
     const gen = ++book.gen;
-    book.busy = true;
+    book.busy = true; book.key = key; book.applyWhenDone = !!apply; book.pct = 0;
     const objs = objectBallsFor(cue);
     const pref = state.practice ? parseBookHint(STAGES[state.practice.mode][state.practice.idx].hint) : null;   // 연습 문제: 힌트의 정석 쪽으로
-    function list(powers) {
-      const out = [];
-      for (const p of powers) for (const b of objs) for (const f of BOOK_F) for (const side of (f === 1 ? [0] : [-1, 1]))
-        for (const sx of BOOK_SX) for (const sy of BOOK_SY)
-          out.push({ b: b, f: f, off: side * (1 - f) * 2 * R, sp: [sx, sy], p: p });
-      return out;
-    }
-    const cand = list(BOOK_P);
+    const cand = [];
+    for (const p of BOOK_P) for (const b of objs) for (const f of BOOK_F) for (const side of (f === 1 ? [0] : [-1, 1]))
+      for (const sx of BOOK_SX) for (const sy of BOOK_SY)
+        cand.push({ b: b, f: f, off: side * (1 - f) * 2 * R, sp: [sx, sy], p: p });
     const wins = [];
-    let i = 0;
-    state.message = "📘 정석 찾는 중… 0%"; updateHUD();
-    function finish() {
-      book.busy = false;
-      if (gen !== book.gen) return;
-      if (!wins.length) { state.message = "📘 이 배치는 표준 두께 · 당점으로 맞는 길을 못 찾았어요 · 공을 조금 옮겨 보세요"; updateHUD(); return; }
+    let i = 0, phase = 1, top = null, ri = 0;
+    if (apply) { state.message = "📘 정석 찾는 중… 0%"; updateHUD(); }
+    function rank() {
       // 정석다운 샷: 짧은 길(빨리 득점) · 단순한 당점 · 너무 세지 않은 파워 · 아주 얇거나 두꺼운 두께는 덜 · 공보다 쿠션 먼저는 덜
       wins.forEach(function (w) {
         w.cost = w.t * 0.25 + Math.hypot(w.sp[0], w.sp[1]) * 0.3 + Math.abs(w.p - 0.7) * 0.6 + (w.f === 0.125 || w.f === 0.875 ? 0.15 : 0) +
@@ -3148,37 +3169,106 @@
         }
       });
       wins.sort(function (a, b) { return a.cost - b.cost; });
-      // 정석 후보(앞쪽 150개)를 흔들어 봄: 두께 ±1/16 · 파워 ±10% · 좌우 당점 ±0.5팁 → 몇 번 맞는지
-      const top = wins.slice(0, 150);
-      top.forEach(function (w) {
-        let rob = 0;
-        const dd = R * 2 / 16;
-        [[dd, 0, 0], [-dd, 0, 0], [0, 0.1, 0], [0, -0.1, 0], [0, 0, 1 / 6], [0, 0, -1 / 6]].forEach(function (j) {
-          const p = Math.max(0.2, Math.min(1, w.p + j[1]));
-          if (bookSim(cue, bookDir(cue, w.b, w.off + j[0]), [Math.max(-1, Math.min(1, w.sp[0] + j[2])), w.sp[1]], p)) rob++;
-        });
-        w.rob = rob;
+      top = wins.slice(0, 150);                                                   // 정석 후보 앞쪽 150개만 흔들어 봄
+    }
+    function robust(w) {                         // 두께 ±1/16 · 파워 ±10% · 좌우 당점 ±0.5팁 → 몇 번 맞는지 (6번 중)
+      let rob = 0;
+      const dd = R * 2 / 16;
+      [[dd, 0, 0], [-dd, 0, 0], [0, 0.1, 0], [0, -0.1, 0], [0, 0, 1 / 6], [0, 0, -1 / 6]].forEach(function (j) {
+        const p = Math.max(0.2, Math.min(1, w.p + j[1]));
+        if (bookSim(cue, bookDir(cue, w.b, w.off + j[0]), [Math.max(-1, Math.min(1, w.sp[0] + j[2])), w.sp[1]], p)) rob++;
       });
-      top.sort(function (a, b) { return (Math.min(5, b.rob) - b.cost) - (Math.min(5, a.rob) - a.cost); });   // 잘 맞고(5/6 이상은 같게) 짧고 단순한 길 · 힌트에 가까운 쪽
-      const w = top[0];
-      applyBook(w.b, bookDir(cue, w.b, w.off), w.sp, w.p, "조금 빗나가도 " + w.rob + "/6 성공");
+      w.rob = rob;
+    }
+    function done() {
+      book.busy = false;
+      book.resKey = key;
+      if (!top || !top.length) {
+        book.res = null;
+        if (book.applyWhenDone) { state.message = "📘 이 배치는 표준 두께 · 당점으로 맞는 길을 못 찾았어요 · 공을 조금 옮겨 보세요"; updateHUD(); }
+      } else {
+        top.sort(function (a, b) { return (Math.min(5, b.rob) - b.cost) - (Math.min(5, a.rob) - a.cost); });   // 잘 맞고(5/6 이상은 같게) 짧고 단순한 길 · 힌트에 가까운 쪽
+        const w = top[0], d = bookDir(cue, w.b, w.off);
+        bookSim(cue, d, w.sp, w.p);                                               // 실제로 첫 공에 닿는 두께 · 쿠션 먼저인지
+        book.res = { bid: w.b.id, d: d, sp: w.sp.slice(), p: w.p, rob: w.rob, fc: book.last };
+        if (book.applyWhenDone) applyBookRes(book.res);
+      }
+      drawSpin();
     }
     function chunk() {
-      if (gen !== book.gen) { book.busy = false; return; }
-      if (state.shooting || !allStopped()) { book.busy = false; return; }    // 그 사이에 쳤으면 그만
-      const t0 = performance.now();
-      while (i < cand.length && performance.now() - t0 < 25) {
-        const k = cand[i++];
-        k.t = bookSim(cue, bookDir(cue, k.b, k.off), k.sp, k.p);
-        if (k.t) { k.bank = !!(book.last && book.last.bank); wins.push(k); }
+      if (gen !== book.gen) return;                                              // 새로 찾기 시작함
+      if (state.shooting || !allStopped() || bookKey() !== key) { book.busy = false; return; }   // 그 사이에 치거나 공을 옮김
+      const t0 = performance.now(), budget = book.applyWhenDone ? 25 : 10;       // 자동으로 찾을 땐 조금씩 (화면이 끊기지 않게)
+      while (performance.now() - t0 < budget) {
+        if (phase === 1) {
+          if (i >= cand.length) { rank(); phase = 2; continue; }
+          const k = cand[i++];
+          k.t = bookSim(cue, bookDir(cue, k.b, k.off), k.sp, k.p);
+          if (k.t) { k.bank = !!(book.last && book.last.bank); wins.push(k); }
+        } else {
+          if (ri >= top.length) { done(); return; }
+          robust(top[ri++]);
+        }
       }
-      if (i < cand.length) {
-        const pct = Math.round(i / cand.length * 100);
-        state.message = "📘 정석 찾는 중… " + pct + "%"; updateHUD();
-        setTimeout(chunk, 0);
-      } else finish();
+      book.pct = phase === 1 ? Math.round(i / cand.length * 80) : 80 + Math.round(ri / Math.max(1, top.length) * 20);
+      if (book.applyWhenDone) { state.message = "📘 정석 찾는 중… " + book.pct + "%"; updateHUD(); }
+      setTimeout(chunk, book.applyWhenDone ? 0 : 4);
     }
     setTimeout(chunk, 0);
+  }
+  function applyBookRes(r) {
+    const b = state.balls.find(function (x) { return x.id === r.bid; });
+    applyBook(b, r.d, r.sp, r.p, "조금 빗나가도 " + r.rob + "/6 성공");
+  }
+  // 정석 글씨: 첫 공 · 두께(실제로 닿는 두께) · 당점 · 파워
+  function bookText(r) {
+    const fc = r.fc, fb = fc && state.balls.find(function (x) { return x.id === fc.id; });
+    const side = !fc || Math.abs(fc.v) < 4 ? "" : fc.v > 0 ? " 오른쪽" : " 왼쪽";
+    const what = !fb ? "" : (fc.bank ? "쿠션 " + fc.bank + "번 먼저 → " : "") + ballName(fb) + " " + thickFraction(fc.f) + side;
+    return what + " · 당점 " + spinTipText(r.sp[0], r.sp[1]) + " · 파워 " + Math.round(r.p * 100) + "%";
+  }
+  // 연습 중 자동: 공이 멈춘 판마다 정석을 찾아 아래 띠 · 당구대(파란 점선 공) · 당점 원(파란 고리)에 보여 줌
+  const bookBadgeEl = document.getElementById("bookBadge");
+  function bookShown() {
+    return bookAvailable() && !net.on && !state.replay && !state.shooting && !state.strike && !!book.res &&
+           book.resKey === book.seenKey && allStopped();
+  }
+  function bookAutoTick(now) {
+    const avail = bookAvailable() && !net.on && !state.replay;
+    let txt = "";
+    if (avail && !state.shooting && !state.strike && allStopped()) {
+      const key = bookKey();
+      if (key !== book.seenKey) { book.seenKey = key; book.stableT = now; }
+      if (book.resKey !== key && !(book.busy && book.key === key) && now - book.stableT > 400 && !place.ball && !sk.active) findBook(false);
+      if (book.resKey === key) txt = book.res ? "📘 정석 · " + bookText(book.res) + " · 누르면 조준 맞추기" : "📘 정석: 표준 두께 · 당점으로 맞는 길이 없어요";
+      else if (book.busy && book.key === key) txt = "📘 정석 찾는 중… " + (book.pct || 0) + "%";
+    } else if (avail) book.seenKey = "";
+    if (bookBadgeEl.textContent !== txt) bookBadgeEl.textContent = txt;
+    bookBadgeEl.classList.toggle("hidden", !txt);
+    const vis = bookShown();
+    if (vis !== book.vis) { book.vis = vis; drawSpin(); }
+  }
+  // 당구대 위 정석 자리: 첫 공에 닿는 순간 수구 자리(파란 점선 공) + 수구에서 그곳까지 연한 선
+  function drawBookGhost() {
+    if (!bookShown()) return;
+    const r = book.res, fc = r.fc, cue = shooterBall();
+    const b = fc && state.balls.find(function (x) { return x.id === fc.id; });
+    if (!cue || !b || fc.bank) return;
+    const ex = b.x - cue.x, ey = b.y - cue.y, proj = ex * r.d.x + ey * r.d.y, off = r.d.x * ey - r.d.y * ex;
+    if (proj <= 0 || Math.abs(off) >= 2 * R) return;
+    const t = proj - Math.sqrt(4 * R * R - off * off), gx = cue.x + r.d.x * t, gy = cue.y + r.d.y * t;
+    ctx.save();
+    ctx.setLineDash([3, 5]); ctx.lineWidth = 1.4; ctx.strokeStyle = "rgba(110,190,255,.6)";
+    ctx.beginPath(); ctx.moveTo(cue.x + r.d.x * R, cue.y + r.d.y * R); ctx.lineTo(gx - r.d.x * R, gy - r.d.y * R); ctx.stroke();
+    ctx.setLineDash([4, 3]); ctx.lineWidth = 1.8; ctx.strokeStyle = "rgba(110,190,255,.95)"; ctx.fillStyle = "rgba(110,190,255,.16)";
+    ctx.beginPath(); ctx.arc(gx, gy, R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = "bold 10px 'Segoe UI', 'Malgun Gothic', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const ly = gy + R + 9;
+    const tw = ctx.measureText("정석").width + 8;
+    ctx.fillStyle = "rgba(10,20,35,.75)"; ctx.fillRect(gx - tw / 2, ly - 7, tw, 14);
+    ctx.fillStyle = "#8cc8ff"; ctx.fillText("정석", gx, ly);
+    ctx.restore();
   }
   // ---- 공 이동 보기 (옵션): 지금 조준 · 당점 · 강도로 미리 굴려 본 모든 공의 길과 멈출 자리 ----
   function drawMoveGuide(a) {
@@ -5451,6 +5541,7 @@
       const tb = thick.info.ball;
       drawThickOnBall(function (x, y) { return { x: x, y: y }; }, tb.x, tb.y, R, function () { return R; });
     }
+    if (aim) drawBookGhost();
     if (aim) drawAim(aim);
     if (aim && state.sys) drawSystemOverlay(state.sys);
     if (state.fh) drawFhOverlay();
@@ -6509,7 +6600,7 @@
     if ((e.key === "v" || e.key === "V") && !e.ctrlKey && !e.altKey && !e.metaKey &&
         !(e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT"))) cycleView();
     if ((e.key === "g" || e.key === "G") && !e.ctrlKey && !e.altKey && !e.metaKey &&
-        !(e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT"))) findBook();
+        !(e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT"))) findBook(true);
     if ((e.key === "m" || e.key === "M") && !e.ctrlKey && !e.altKey && !e.metaKey &&
         !(e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT"))) toggleMove();
     // 3D 카메라: +/− 가까이 · 멀리, ↑/↓ 위에서 · 아래에서
@@ -6581,6 +6672,7 @@
     updateClock();
     updateRollSound();
     netAimTick(now);
+    bookAutoTick(now);
     requestAnimationFrame(loop);
   }
   let lastDraw = 0, lastInput = 0;
@@ -6856,7 +6948,7 @@
       physicsStep: physicsStep, allStopped: allStopped, endShot: endShot, trackShot: trackShot,
       startPractice: startPractice, STAGES: STAGES, newGame: newGame, stroke: stroke,
       predictPath: predictPath, bookSim: bookSim, bookDir: bookDir, clock: clock, startSolo: startSolo, setSoloCue: setSoloCue, startFh: startFh, fhAnswer: fhAnswer, fhNewQuestion: fhNewQuestion, calcSystem: calcSystem, shooterBall: shooterBall,
-      net: net, netHost: netHost, netJoin: netJoin, netLeave: netLeave,
+      net: net, netHost: netHost, netJoin: netJoin, netLeave: netLeave, book: book,
       geo: function () { return { PLAY: PLAY, R: R, TW: TW, TH: TH, SCALE: SCALE }; }, toScreen: toScreen, setView3D: setView3D, cycleView: cycleView, view3: view3 };
   }
   // ---------- 설정 저장 / 복원 (localStorage) ----------
@@ -6932,7 +7024,8 @@
   document.getElementById("chalkBtn").addEventListener("click", applyChalk);
   document.getElementById("miniChalk").addEventListener("click", applyChalk);
   document.getElementById("moveBtn").addEventListener("click", toggleMove);
-  document.querySelectorAll(".bookBtn").forEach(function (b) { b.addEventListener("click", findBook); });
+  document.querySelectorAll(".bookBtn").forEach(function (b) { b.addEventListener("click", function () { findBook(true); }); });
+  bookBadgeEl.addEventListener("click", function () { findBook(true); });
   document.getElementById("miniMove").addEventListener("click", toggleMove);
   document.getElementById("viewBtn").addEventListener("click", cycleView);
   document.getElementById("miniView").addEventListener("click", cycleView);
